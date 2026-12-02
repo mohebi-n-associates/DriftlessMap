@@ -1,3 +1,44 @@
+## 2.10.0 — 1 December 2026
+
+- New: cohorts. Gather the built probes of many projects (one per recording
+  session) from a session list, project files or a saved cohort, check them in
+  a table, see them together on the atlas and in 3D, and write one combined
+  report: placement figures, 3D views, regions along each track, a regions
+  table, a session key and the sessions left out, as PDF, SVG and CSV.
+  Placement and 3D figures draw tracks with plain ends and vary the line
+  pattern when colours repeat.
+  Projects are only read, never changed. Start screen: Compare sessions; File:
+  New cohort from a session list, New cohort from projects, Open cohort.
+- Cohort reports open with inclusion and warning counts, then reconstructed
+  contact coverage by animal and brain region. Placement panels mark actual
+  slice intersections with a line/dot key and trace the native atlas regions as editable vector paths. Report and figure exports preserve text, vector surfaces and heatmap cells. Reports retain the cohort atlas reference and check the
+  coordinate frame of every shank, including CSV-only reconstructions.
+- Each session shows whether its probe is usable, out of date, mapped from an
+  unreviewed registration, or mapped to another atlas (checked by content);
+  nothing is inferred for a session that cannot be used.
+- A project with several probes: the probe exported into the session folder is
+  chosen, or you choose it; ` :: <probe>` in the list names it.
+- Session folders are searched completely for project files, and a list
+  written on Windows works on a Mac (and the other way round): paths are found
+  below the mounted volumes or drive letters.
+- A session with no project but a probe's exported CSVs is read from those,
+  marked "from exported CSVs (no project)"; its mapping and review cannot be
+  checked, and its atlas is checked by voxel size and Bregma.
+- `contacts.csv`: every contact of every track (site index, distance from the
+  tip, position and region), for placing sorted units by their channels.
+- Figures for a paper: Figure files 85 mm or 180 mm (`--figure-width`) draws
+  the figures without page titles and notes at that width; `--pages` chooses
+  the report's pages.
+- `driftlessmap-cohort` writes the same report from a terminal; `--check`
+  only lists each session's status.
+- Searching the sessions again is quicker: folders that have not changed since
+  the last search are not listed again (`--no-cache` lists them all).
+- Animal names with one digit (IM-1) are recognised in paths.
+- Cohorts are saved as `.dmapcohort` (listed paths, chosen probes, labels, ticks
+  and settings).
+- A session's project opens in a new window from the cohort (`--open <project>`).
+- matplotlib is now a dependency (report figures).
+
 ## 2.9.4 — 17 November 2026
 
 - Fix projects that would not open on another computer: the same atlas

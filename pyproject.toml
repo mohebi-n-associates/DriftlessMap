@@ -57,6 +57,7 @@ dependencies = [
     "natsort>=8.4,<9",
     "imagecodecs>=2024.6",
     "SimpleITK>=2.3,<3",
+    "matplotlib>=3.8,<4",
 ]
 
 [project.optional-dependencies]
@@ -77,6 +78,7 @@ desktop-build = [
 [project.scripts]
 driftlessmap = "driftlessmap:run"
 driftlessmap-v2 = "driftlessmap.v2:main"
+driftlessmap-cohort = "driftlessmap.cohort_cli:main"
 
 [project.urls]
 Homepage = "https://github.com/mohebi-n-associates/DriftlessMap"
@@ -145,6 +147,9 @@ files = [
     "driftlessmap/landmarks.py",
     "driftlessmap/layer_validation.py",
     "driftlessmap/persistence.py",
+    "driftlessmap/cohort.py",
+    "driftlessmap/cohort_report.py",
+    "driftlessmap/cohort_cli.py",
     "driftlessmap/probe_csv.py",
     "driftlessmap/probe_reconstruction.py",
     "driftlessmap/probe_utiles.py",

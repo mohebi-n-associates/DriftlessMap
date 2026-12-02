@@ -8,7 +8,9 @@ or important workflows change.
 
 ## Project identity
 
-- Source version: **2.9.4**. Current published release: DriftlessMap 2.9.4
+- Source version and current published release: **DriftlessMap 2.10.0**
+  (1 December 2026; cohorts: many projects' built probes in one review window
+  and combined report). 2.9.4
   (17 November 2026; atlas identity by content, so a project opens with the
   same atlas processed on another computer). 2.9.3
   (5 November 2026; multi-step Undo from 2.9.2 with its fixes, and
@@ -257,6 +259,70 @@ universal undo for view, registration, file or display settings.
   TIFFReader accepts an initial scale, selecting single-plane pyramid levels
   before decoding. Region surfaces are calculated in a worker, installed in Qt
   on the GUI thread. PyQt6 6.12.0 is excluded for malformed typing stubs.
+- 2.10.0 cohorts (GUI-free `cohort.py`, `cohort_report.py`, `cohort_cli.py`;
+  V2 `v2/cohort_window.CohortWindow`): many projects' built probes, one per
+  session, read with `load_driftlessmap_file(keys=PROJECT_FIELDS)` (only those
+  payload fields are decoded; `without_arrays=("sections",)` reads stored
+  sections' summaries without their images; a legacy pickle is read whole;
+  probes without an atlas checksum take the project's `atlas_provenance`
+  reference when voxel size and sizes match). Never change a
+  project. `parse_session_list` (path per line, optional `" :: probe"`;
+  `locate` finds Windows paths below mounted volumes and Mac paths below drive
+  letters by `path_tail`, `mounted_roots`, CLI `--root`), `scan_session` (one
+  `_walk` of the whole folder, each depth listed at once by `LISTERS` threads:
+  every project, `DriftlessMap results` copies last; `*_trajectory.csv`
+  outside those copies picks the probe (shank names reduced by
+  `probe_and_shank`) of a project with several), `FolderCache` (JSON in the
+  config folder, `cohort_folders.json`: per folder its mtime_ns, sub-folders
+  and project/export file names; a folder whose mtime is unchanged is not
+  listed again; CLI `--no-cache`), `resolve_all` (READERS threads, list order
+  kept),
+  `resolve_session`/`apply_choice` (status: PROBLEMS keep a session out;
+  warnings out of date, not reviewed, source mapping history not recorded, atlas not
+  verified; out of date starts unticked). With no usable project, a session's
+  exported CSVs are read (`track_from_export`, `read_exports`: `ProjectSummary.
+  exported`, warning FROM_EXPORT, `session.project` the trajectory CSV, never
+  chosen by export names; Bregma from `herbs_vox - bregma_um / voxel`, no shape,
+  region names from the samples, `AtlasInfo.complete` False). `check_atlases`
+  chooses a verified reference when available, preferring a complete atlas,
+  a recorded reference and then the larger group. It checks every shank by frame (`same_frame`: voxel, Bregma, shape when both known) and gives
+  incomplete tracks its shape and label tree (`_completed`); report and window draw in
+  `cohort_atlas`. `Track` also keeps each contact's site, tip distance, lateral
+  offset and Bregma um (`contacts.csv`, `contact_rows`); unit placement is
+  left to the user's channel map (unit tables give sorter depths, not sites).
+  `_mapping_status` follows
+  `derivation_status` from saved records only: the open section's current
+  registration needs the engine, so it is not re-checked (documented).
+  `check_atlases(verify=)` groups by reference checksum; `cohort_report.
+  verify_atlas` uses `provenance.verify_reference` once per reference.
+  `Track` keeps the reconstruction's `bregma_um` (ML right, AP anterior, DV
+  dorsal) and `herbs_vox`; the report atlas is `segment_pre_made.pkl` only
+  (`ReportAtlas`, (ML, AP, DV), ventral at 0). Report: matplotlib Figure +
+  PdfPages, never pyplot; `slice_index`/`slice_labels`/`label_rgb`/
+  `slice_extent`/`crossings`/`brain_surface` are shared with the window.
+  `write_report(pages=, figure_width_mm=)`: `PAGES`; with a width, `figures/`
+  holds `paper_placement`/`paper_views`/`paper_depth` (constrained layout,
+  exactly that wide, `PAPER_FONT`, legend columns that fit,
+  `NARROW_MM` stacks the planes); report pages are unchanged. The window's
+  3D brain is drawn first without the depth test (tracks inside stay visible)
+  and `_frame_3d` centres the camera. CLI `--check` (`print_check`, writes
+  nothing), `--pages`, `--figure-width`; window Figure files combo
+  (`FIGURE_WIDTHS`, cohort setting `figure_width`).
+  `Cohort.check_atlases` retains the report reference independently of the ticks;
+  validate every shank against its frame, cache verification by reference, and
+  retain original atlas metadata when borrowing the region tree.
+  Report pages `inclusion` and `contact_coverage` count sessions and animals;
+  `contact_coverage.csv` pools shanks, treating absent contact tables as unknown.
+  Placement draws editable compound paths per atlas region along voxel edges, with a line/dot key for projections and slice intersections. Saved cohorts
+  optionally record `selection_source` (older files use “saved”).
+  Animal colours: `SERIES` (8, fixed order) then `LINE_STYLES` in reports, never
+  generated. `.dmapcohort` (persistence kind `cohort`: `save_cohort`,
+  `read_cohort_file`, `apply_saved`). The window reads sessions on a QThread
+  (`_Loader`), reuses the main window's annotation when the same atlas folder
+  is open, and opens a project with `start_interface("preview", ("--open",
+  path))` (`v2.opened_path`, `V2Window.open_project_path`,
+  `DriftlessMap.open_project_file`). Commands `cohort.new`, `cohort.projects`,
+  `cohort.open`; start screen "Compare sessions". matplotlib is a dependency.
 - `driftlessmap/project_session.py`: `ProjectSessionMixin.project_payload` is the
   shared saved-state collector. `load_project` snapshots the active document and
   restores it on failure, including its original reader, in-memory atlas and undo
@@ -649,6 +715,8 @@ universal undo for view, registration, file or display settings.
   - `.dmapslice`: calibrated slice atlas.
   - `.dmaptri`: registration landmarks/topology.
   - `.dmapprobe`: complete probe-planning settings.
+  - `.dmapcohort`: a cohort (listed paths, chosen probes, labels, ticks,
+    settings; projects are linked by path, never copied).
 - Legacy `.herbs*` and inert `.pkl` files remain readable through the
   restricted unpickler. Never replace this with unrestricted `pickle.load` for
   user files. Processed-atlas caches, including mesh caches, are also read

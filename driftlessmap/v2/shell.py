@@ -451,7 +451,15 @@ class V2Window(QMainWindow):
             button("Plan a fiber…", lambda: self.start_probe_plan("fiber")),
             button("Plan a prism…", lambda: self.start_probe_plan("prism")),
         ], columns=3))
-        card.add(self._start_title("3  Continue earlier work"))
+        card.add(self._start_title("3  Compare sessions"))
+        card.add(hint_label("Gather the built probes of many projects (one per recording "
+                            "session) on one atlas, check them in a table and write a "
+                            "combined report. The projects are only read."))
+        card.add(grid_of([button("Open session list…", lambda: self.run("cohort.new")),
+                          button("Choose projects…", lambda: self.run("cohort.projects")),
+                          button("Open cohort…", lambda: self.run("cohort.open"))],
+                         columns=3))
+        card.add(self._start_title("4  Continue earlier work"))
         card.add(grid_of([button("Open project…", lambda: self.run("project.open"))],
                          columns=2))
         row = QHBoxLayout()
@@ -858,6 +866,14 @@ class V2Window(QMainWindow):
                      "fibers too close")))
         add(Command("project.open", "Open project…", self.open_project, "Project",
                     ("load project",), "Ctrl+O"))
+        add(Command("cohort.new", "New cohort from a session list…", self.open_cohort,
+                    "Project", ("cohort", "many projects", "sessions", "combined report",
+                                "all probes", "probe placement report", "aggregate")))
+        add(Command("cohort.projects", "New cohort from projects…",
+                    lambda: self.open_cohort("projects"), "Project",
+                    ("cohort", "many projects", "combined report")))
+        add(Command("cohort.open", "Open cohort…", lambda: self.open_cohort("file"),
+                    "Project", ("cohort", "saved cohort", "dmapcohort")))
         add(Command("project.save", "Save project", self.save_project, "Project",
                     ("save",), "Ctrl+S"))
         add(Command("project.save_as", "Save project as…", self.save_project_as, "Project",
@@ -1026,6 +1042,10 @@ class V2Window(QMainWindow):
         for command_id in ("project.open", "atlas.load", "section.load"):
             item(file_menu, command_id)
         file_menu.addSeparator()
+        item(file_menu, "cohort.new")
+        item(file_menu, "cohort.projects")
+        item(file_menu, "cohort.open")
+        file_menu.addSeparator()
         item(file_menu, "project.save")
         item(file_menu, "project.save_as")
         item(file_menu, "project.save_portable")
@@ -1133,6 +1153,25 @@ class V2Window(QMainWindow):
         if not self.confirm_discard("open another project"):
             return
         self.engine.load_project_called()
+
+    def open_cohort(self, start="list"):
+        """A Cohort window (its own window; the open project is not touched),
+        starting from a session list, project files or a saved cohort."""
+        from .cohort_window import CohortWindow
+        window = CohortWindow(self, self.theme)
+        self.cohort_windows = [w for w in getattr(self, "cohort_windows", [])
+                               if w.isVisible()] + [window]
+        window.show()
+        {"projects": window.add_projects, "file": window.open_cohort_file}.get(
+            start, window.add_list)()
+        return window
+
+    def open_project_path(self, path):
+        """Open the project at ``path`` (a new window started with ``--open``)."""
+        if not self.confirm_discard("open another project"):
+            return
+        self.engine.open_project_file(str(path))
+        self.refresh()
 
     # ------------------------------------------------- where the user left off
     def leave_state(self):

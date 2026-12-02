@@ -7,6 +7,16 @@ same project files.
 
 import sys
 
+OPEN_FLAG = "--open"
+
+
+def opened_path(argv):
+    """The project named by ``--open <path>``, or None."""
+    for index, argument in enumerate(argv[1:-1], start=1):
+        if argument == OPEN_FLAG:
+            return argv[index + 1]
+    return None
+
 
 def main(argv=None):
     argv = list(sys.argv if argv is None else argv)
@@ -33,6 +43,11 @@ def main(argv=None):
 
     window = V2Window()
     window.show()
+    project = opened_path(argv)
+    if project:
+        from PyQt6.QtCore import QTimer
+
+        QTimer.singleShot(0, lambda: window.open_project_path(project))
     return app.exec()
 
 

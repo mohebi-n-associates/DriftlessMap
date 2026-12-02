@@ -1,6 +1,6 @@
 # DriftlessMap User Manual
 
-This manual applies to **DriftlessMap 2.9.4**. Section 2 explains how to
+This manual applies to **DriftlessMap 2.10.0**. Section 2 explains how to
 install it.
 
 DriftlessMap - Histological E-data Registration in Brain Space - is a desktop
@@ -2158,6 +2158,162 @@ copy; older probes without reconstruction data must be built again first.
 Out-of-date objects are exported with that status recorded, as by the
 individual exports, which remain available under **Individual files**.
 
+### 12.9 Many sessions: cohorts and the combined report (2.10.0)
+
+A **cohort** gathers the built probes of many projects, usually one project
+per recording session, to check them side by side on one atlas and write one
+combined report. The projects are only read: a cohort never changes them, and
+opening one does not affect the project in the main window.
+
+**Starting.** On the start screen, under **Compare sessions**, or from
+**File**: **New cohort from a session list…** (a text file), **New cohort from
+projects…** (choose `.dmap` files) or **Open cohort…** (a saved `.dmapcohort`).
+Each opens a separate Cohort window.
+
+**The session list** has one session per line: a project file or a session
+folder. Blank lines and lines starting with `#` are ignored; quotes, a UTF-8
+BOM and paths relative to the list's own folder work, and a line listed twice
+is read once. To name the probe of a project that holds several, add ` :: `
+and the probe's name:
+
+```text
+# Esther 2026
+/Volumes/esther/Data/IM-1055/ePhys Sessions/2025-09-12
+/Volumes/esther/Data/IM-1112/ePhys Sessions/2026-03-06 :: probe1112DILl3
+```
+
+Every project file anywhere below a session folder is found (nearest first;
+copies written by Export all results, in `DriftlessMap results …` folders,
+last). When the projects hold several built probes, the probe whose CSVs were
+exported into the session folder (`<probe>_trajectory.csv`, outside Export all
+results folders) is chosen; otherwise the session asks you to choose one.
+Sessions are read eight at a time, and each depth of a session's folders is
+listed at once, which matters on a network share.
+
+**Searching again is quick.** What each search found in a folder (its
+sub-folders and its project and probe-export files) is kept, with the
+folder's modification time, in `cohort_folders.json` in DriftlessMap's
+settings folder. A folder changes its time whenever something is added,
+removed or renamed directly inside it, so on the next search a folder whose
+time has not changed is not listed again; on the lab share a second search of
+57 sessions took 22 s instead of 156 s. Projects themselves are always read again.
+The command line's `--no-cache` lists every folder again.
+
+**Sessions with exported CSVs but no project.** When a session folder has no
+usable project but holds a probe's exported CSVs (`<name>_trajectory.csv`
+with its `_track.csv`, and `_contacts.csv` if present, as **Export probe**
+writes them, outside Export all results folders), the probe is read from
+those, marked *from exported CSVs (no project)*. The coordinates are the
+exported reconstruction's own; for the 46 sessions of the lab cohort that
+have both, they equal the project's. What the CSVs cannot say is reported,
+never filled in: whether the probe is out of date or its registration was
+reviewed is unknown, and its atlas is checked only by voxel size and Bregma
+(*atlas not verified*); its region tree (for merging layers and colours) comes
+from the cohort's projects. When the folder holds several exported probes,
+choose one in the table or name it with ` :: `.
+
+**Lists written on another computer.** A path written on Windows
+(`Y:\Data\IM-1055\...`, `\\server\share\Data\...`) is found on a Mac or
+Linux computer below each mounted volume (`/Volumes/<name>/Data/IM-1055/...`),
+and a Mac path on Windows below each drive letter: the part below the drive or
+volume must be the same. The first match is used; a session with no match is
+reported missing under the path as written. The command line's `--root
+FOLDER` (repeatable) names where to look instead.
+
+**Checking the table.** Rows appear as each project is read (Stop keeps those
+read so far). Each row shows the animal and session (guessed from the path;
+double-click to correct them), the probe (a list when there is a choice), its
+status and track length. Untick a session to leave it out.
+
+| Status | Meaning |
+| --- | --- |
+| ok | Usable, no warnings |
+| source mapping history not recorded | Built before mapping records (2.0.0): whether it is current cannot be checked |
+| registration not reviewed | It was mapped from a registration that was not marked reviewed |
+| out of date | Its section was mapped again, or a stored section's registration changed, after it was built. Unticked until you tick it |
+| atlas not verified | Its atlas was not checked against an atlas folder (load one). Probes built before reconstructions recorded the atlas checksum are checked with the atlas their project was saved with |
+| from exported CSVs (no project) | Read from the probe's exported CSVs: mapping and review cannot be checked, its atlas only by voxel size and Bregma. Double-clicking it opens its folder |
+| file missing, no project found, cannot be read, no built probe, choose a probe, probe not in project, no track data, different atlas | The session cannot be used; the tooltip says why. Probes built before reconstruction data was recorded must be built again |
+
+Whether the open section's own registration changed after a probe was built
+needs the project open; the cohort reports what the project file records.
+Double-click a row's project to open it in a new window, fix it, save it, then
+**Reload**.
+
+**The atlas.** The window looks for the atlas the projects were mapped to (the
+one loaded in the main window, then the one last used) and checks it by
+content; otherwise **Load atlas folder…**. Sessions mapped to another atlas
+are marked *different atlas*. Without an atlas, tracks are drawn without
+anatomy.
+
+**The views.** Sagittal, coronal and horizontal views show the atlas page
+selected by each view's slider, every ticked track projected faintly, and a
+dot where each track crosses the page shown. Select a row to emphasise its
+track. The 3D view shows the brain surface and the tracks. Colours follow the
+animal (or the session): eight colours in a fixed order. Report figures draw tracks as lines with plain
+ends and vary the line pattern when colours repeat.
+
+**The report.** **Generate report…** asks for a folder and writes:
+
+| File | Contents |
+| --- | --- |
+| `cohort_report.pdf` | Inclusion and warnings by session and animal; contact coverage by animal and region; placement on three planes and close-ups; four 3D views; regions along each track; regions table (sessions, animals and track length per region); session key; sessions left out and why |
+| `figures/` | The figure pages as SVG and PDF. With **Figure files: 85 mm** or **180 mm** (one or two journal columns), the figures are drawn for a paper: exactly that wide, without page titles, notes and page numbers, text at 6-7 pt; narrower than 120 mm, the placement figure puts a row per plane |
+| `session_key.csv` | Track number, animal, session, probe, shank, length, tip (mm from Bregma), warnings, project and listed path |
+| `track_regions.csv` | Each track's runs through regions (start and end, mm from the insertion) |
+| `track_points.csv` | Every track sample: depth, ML/AP/DV (um from Bregma), atlas voxel and region |
+| `contacts.csv` | Every contact of every track, deepest first: the reconstruction's site index, distance up from the tip, depth from the insertion, offset across the probe, ML/AP/DV (um from Bregma) and region, as each probe's own contacts export. To place sorted units, match each unit's peak channel to its site with your recording's channel map |
+| `region_summary.csv` | Per-region centreline sessions, animals and length, plus contact-positive sessions and animals |
+| `contact_coverage.csv` | One row per animal and region with included, crossing, contact-positive and evaluable session counts |
+| `coverage.csv` | Every session left out, with its status |
+| `cohort_report.json` | Software version, settings, atlas, and every session's project path, size, date, probe and status |
+
+Coordinates are in millimetres from the atlas's Bregma (ML right +, AP
+anterior +, DV dorsal +), as each probe's reconstruction records them. The
+region bars describe tissue along each track, not unit locations. **Merge
+cortical layers into their area** (on by default) counts PL5 as PL, and so on.
+Report PDFs and standalone SVG/PDF figures use vector shapes for atlas regions, tracks, the 3D surface and coverage cells. SVG labels remain text; PDF labels use embedded TrueType fonts. Each region in a placement panel is an editable compound path following the native voxel edges, including holes and islands. The key identifies projected tracks and slice crossings. Placement uses the atlas slice nearest the median track midpoint. Faint paths
+show projections, dots mark true intersections, and each plane counts the
+intersecting tracks. A track lying in the plane has dots at both ends.
+
+Contact coverage pools shanks within each session. A session counts as positive
+if any reconstructed site lies in the area. A negative requires contact data on
+every included shank. Cells show positive / evaluable sessions; a question mark
+means none could be evaluated. The Cross and Site columns total sessions across
+all animals. The live table filter shows visible session and animal counts;
+ticked sessions determine report inclusion. The inclusion page counts warnings
+separately, so one session can appear on several warning rows.
+
+**Saving.** **Save cohort…** writes a `.dmapcohort` with the listed paths, the
+probe chosen for each session, your labels and ticks, the display settings and
+the atlas folder. The projects are read again when it is opened, so their
+latest saved state is used. Only ticks you changed are put back; a session
+you never ticked or unticked gets its tick from its current state, so one
+left out as out of date and mapped again since is included.
+
+**Without the window.** The same report from a terminal:
+
+```bash
+driftlessmap-cohort sessions.txt -o "cohort report" --atlas /path/to/processed/atlas
+```
+
+The input can also be a `.dmapcohort`. Options: `--colour-by animal|session`,
+`--keep-layers`, `--include-out-of-date`, `--root FOLDER`, `--no-cache`,
+`--figure-width MM` (figures for a paper, for example 85 or 180) and `--pages`
+(a comma-separated choice among `inclusion`, `contact_coverage`, `placement`, `views`, `depth`, `regions`,
+`key`, `left_out`; the tables are always written). The exit status is 0 when every
+listed session is in the report, 2 when some were left out (see
+`coverage.csv`), 1 when no report was written.
+
+**Checking a list before a report.** `--check` writes nothing; it prints one
+line per session (`in`, `off` when unticked by a warning, `OUT` for a problem),
+with its probe, project and the reason, so missing projects can be fixed
+before the report is made:
+
+```bash
+driftlessmap-cohort sessions.txt --check
+```
+
 ## 13. Virus, tracer, lesion, and expression registration
 
 The virus workflow is appropriate for pixel-defined regions such as viral
@@ -2363,6 +2519,7 @@ changes the active atlas type.
 | `.dmapslice` | Calibrated 2D atlas slice. | Contains image, plane, physical dimensions, distance, and Bregma point. |
 | `.dmaptri` | Paired registration landmarks and topology. | Reuse only with matching atlas slice and histology geometry. |
 | `.dmapprobe` | Probe geometry and planning state. | Includes face, multi-probe offsets, merge-sites choice, and validation state. |
+| `.dmapcohort` | A cohort: listed sessions, chosen probes, labels, ticks and display settings. | Links the projects by path and reads them again on opening; no project data is copied. |
 
 These are versioned ZIP-based DriftlessMap archives containing a JSON manifest and
 NumPy arrays written with pickling disabled. Saves are atomic: DriftlessMap writes a
@@ -2517,6 +2674,7 @@ still read when a DriftlessMap setting has not been created.
 | Export Object > Probes/Virus/Cells/Contours/Drawings | Export all merged objects of that type to a folder. |
 | Load Layers / Import Objects | Restore matching saved layers or objects. |
 | Load External Data > Cells | Import source-atlas `(N, 3)` point data. |
+| New cohort from a session list / from projects, Open cohort (2.0 interface) | Open a Cohort window: many projects' probes on one atlas and a combined report (section 12.9). |
 
 ### 19.2 Edit
 

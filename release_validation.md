@@ -2,7 +2,7 @@
 
 Stable release: **2.0.0**, 29 October 2026 (PyPI, and a GitHub release with
 Windows and macOS builds), after release candidates 2.0.0rc1 (published) to
-2.0.0rc16. Current release: 2.9.4, 17 November 2026 (atlas identity by content: a project opens with the same atlas processed on another computer); previously 2.9.3, 5 November 2026 (multi-step Undo and object state from 2.9.2, with the 2.9.3 Undo fixes); 2.9.0, the same day (service extraction and performance); 2.8.8, 4 November 2026 (Space out: tilting plans that come too close; 2.8.7, the same day, put a prism's tip at its imaging face's bottom left corner; 2.8.6, the same day, published probe planning, Phases 1-4, the fixes from `reviews/2.8.3`, planned fibers and prisms, and probe hardware with 2.8.0-2.8.5; 2.7.0, 3 November 2026, was the one before); the waiver below
+2.0.0rc16. Current release: 2.10.0, 1 December 2026 (cohorts: many projects' built probes in one window and combined report); previously 2.9.4, 17 November 2026 (atlas identity by content: a project opens with the same atlas processed on another computer); 2.9.3, 5 November 2026 (multi-step Undo and object state from 2.9.2, with the 2.9.3 Undo fixes); 2.9.0, the same day (service extraction and performance); 2.8.8, 4 November 2026 (Space out: tilting plans that come too close; 2.8.7, the same day, put a prism's tip at its imaging face's bottom left corner; 2.8.6, the same day, published probe planning, Phases 1-4, the fixes from `reviews/2.8.3`, planned fibers and prisms, and probe hardware with 2.8.0-2.8.5; 2.7.0, 3 November 2026, was the one before); the waiver below
 applies to it as well. Passing automated tests does not satisfy the native-installation or
 user-evaluation gates.
 
@@ -128,6 +128,22 @@ version is excluded. Existing real-data/native installation gates stay pending.
 `reviews/2.9.2/IMPLEMENTATION.md` for the object model, stable identity payload
 fields, extracted export workflow, undo memory comparison and remaining work.
 Synthetic benchmarks do not close real-data or clean-install gates.
+
+## 2.10.0 cohorts
+
+Checked on real data: a 57-line session list written on Windows
+(`conversion_address_All_windows.txt`, Y: paths) read on macOS from the lab
+share mounted at /Volumes/esther, with the Allen CCFv3 10 um atlas. 49 of 57
+sessions are included; the 8 left out are 7 sessions with neither a project nor
+exported probe CSVs and one probe out of date in its project. For the 46
+sessions with both a project and exported CSVs, the tracks and contacts read
+from the CSVs equal the project's (differences below 1e-9 um); the CSV-only
+sessions match their export exactly. `contact_coverage.csv` matches an
+independent recount from `contacts.csv` (144 animal-region pairs). A second
+run with the folder cache took 22 s instead of 156 s with an identical
+result. The review window was checked in the running application (table,
+atlas check, slices, 3D). Not tested: the Windows desktop build reading a
+list written on macOS.
 
 ## 2.9.4 atlas identity across computers
 
