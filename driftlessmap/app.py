@@ -9986,43 +9986,47 @@ class DriftlessMap(ProjectSessionMixin, ImplantEngineMixin, ProbePlanEngineMixin
         )
 
         if project_path[0] != "":
-            p_dict, msg = check_loading_pickle_file(
-                project_path[0], expected_kind="project"
-            )
-            if msg is not None:
-                self.print_message(
-                    "Loading project is failed. {}".format(msg),
-                    self.error_message_color,
-                )
-                return
-            if not check_loaded_project(p_dict):
-                self.print_message(
-                    "The selected file does not contain a complete "
-                    "DriftlessMap project.",
-                    self.error_message_color,
-                )
-                return
-
-            previous_source = self._temporary_histology_source
-            opened = False
-            try:
-                prepared = self.prepare_project_sources(p_dict, project_path[0])
-                if prepared is None:
-                    return
-                opened = self.load_project(prepared, project_path=project_path[0])
-                if not opened:
-                    return
-            except (KeyError, TypeError, ValueError, IndexError, OSError) as exc:
-                self.print_message("The project inputs could not be prepared ({}). "
-                                   "The current project was not replaced.".format(exc),
-                                   self.error_message_color)
-                return
-            finally:
-                if not opened:
-                    self._temporary_histology_source = previous_source
-
+            self.open_project_file(project_path[0])
         else:
             self.print_message("", self.normal_color)
+
+    def open_project_file(self, project_path):
+        """Open the project at ``project_path`` (no questions asked);
+        the current project is kept when it cannot be opened."""
+        p_dict, msg = check_loading_pickle_file(
+            project_path, expected_kind="project"
+        )
+        if msg is not None:
+            self.print_message(
+                "Loading project is failed. {}".format(msg),
+                self.error_message_color,
+            )
+            return
+        if not check_loaded_project(p_dict):
+            self.print_message(
+                "The selected file does not contain a complete "
+                "DriftlessMap project.",
+                self.error_message_color,
+            )
+            return
+
+        previous_source = self._temporary_histology_source
+        opened = False
+        try:
+            prepared = self.prepare_project_sources(p_dict, project_path)
+            if prepared is None:
+                return
+            opened = self.load_project(prepared, project_path=project_path)
+            if not opened:
+                return
+        except (KeyError, TypeError, ValueError, IndexError, OSError) as exc:
+            self.print_message("The project inputs could not be prepared ({}). "
+                               "The current project was not replaced.".format(exc),
+                               self.error_message_color)
+            return
+        finally:
+            if not opened:
+                self._temporary_histology_source = previous_source
 
     # ------------------- file menu related ----------------
     def load_external_cells_called(self):

@@ -54,11 +54,16 @@ def interface_command(interface, frozen=None, executable=None):
     return executable, ["-m", "driftlessmap", "--classic"]
 
 
-def start_interface(interface):
-    """Start ``interface`` in a new process; return whether it started."""
+def start_interface(interface, extra=()):
+    """Start ``interface`` in a new process; return whether it started.
+
+    ``extra`` arguments are passed on (``--open <project>`` opens a project
+    in the 2.0 interface).
+    """
     from PyQt6.QtCore import QProcess, QProcessEnvironment
 
     program, arguments = interface_command(interface)
+    arguments = list(arguments) + [str(argument) for argument in extra]
     environment = dict(os.environ)
     environment.pop("DRIFTLESSMAP_INTERFACE", None)
     process = QProcess()

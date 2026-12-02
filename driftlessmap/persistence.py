@@ -55,6 +55,7 @@ REQUIRED_KEYS = {
         "atlas_tri_onside_data",
         "atlas_display",
     },
+    "cohort": {"cohort_schema_version", "sessions"},
 }
 
 
@@ -653,11 +654,34 @@ def save_driftlessmap_file(file_path, data, kind):
     return True, None
 
 
-def load_driftlessmap_file(file_path, expected_kind=None):
-    """Load a DriftlessMap or legacy HERBS archive safely."""
+def _select_fields(data, keys):
+    if not isinstance(data, dict):
+        raise ValueError("File does not contain a payload mapping.")
+    return {key: data[key] for key in keys if key in data}
+
+
+class _NoArrays(_ArchiveReader):
+    """Decoding context that leaves arrays unread (``None`` in their place)."""
+
+    def read_array(self, name):
+        return None
+
+
+def load_driftlessmap_file(file_path, expected_kind=None, keys=None, without_arrays=()):
+    """Load a DriftlessMap or legacy HERBS archive safely.
+
+    ``keys`` reads only those top-level fields of the payload (absent ones
+    are left out): an archive then decodes only the arrays they use, so a
+    project's objects can be read without its rasters. Fields named in
+    ``without_arrays`` are read with ``None`` for every array (for their
+    metadata). A legacy pickle is always read whole. The payload is not
+    checked for completeness then.
+    """
     try:
         if not zipfile.is_zipfile(file_path):
             data, error = load_legacy_pickle(file_path)
+            if error is None and keys is not None:
+                return _select_fields(data, keys), None
             if error is None and expected_kind is not None:
                 try:
                     return _validate_payload(data, expected_kind), None
@@ -693,6 +717,17 @@ def load_driftlessmap_file(file_path, expected_kind=None):
                         expected_kind, manifest.get("kind")
                     )
                 )
+            if keys is not None:
+                encoded = manifest["data"]
+                if not isinstance(encoded, dict) or encoded.get("__type__") != "dict":
+                    raise ValueError("File does not contain a payload mapping.")
+                reader, shallow = _ArchiveReader(archive), _NoArrays(archive)
+                wanted, light = set(keys), set(without_arrays)
+                return {
+                    key: _decode(item, shallow if key in light else reader)
+                    for key, item in encoded["items"]
+                    if isinstance(key, str) and key in wanted
+                }, None
             data = _decode(manifest["data"], _ArchiveReader(archive))
             if expected_kind is not None:
                 data = _validate_payload(data, expected_kind)
