@@ -37,8 +37,16 @@ class PackagingMetadataTests(unittest.TestCase):
             encoding="utf-8"
         )
         self.assertIn("windows-latest", workflow)
-        self.assertIn("macos-14", workflow)
-        self.assertIn("release upload", workflow)
+        self.assertIn("os: macos-15", workflow)
+        self.assertIn("check_candidate.py --executable", workflow)
+        self.assertIn("sha256sum", workflow)
+        self.assertNotIn("release upload", workflow)
+        release = (REPOSITORY_ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
+        self.assertIn("release upload", release)
+        self.assertIn("head_sha=$GITHUB_SHA", release)
+        self.assertIn("cmp - SHA256SUMS", release)
+        self.assertNotIn("python -m build", release)
+        self.assertNotIn("--clobber", release)
         self.assertIn("macOS-arm64", workflow)
         self.assertIn("needs: tests", workflow)
         self.assertTrue(
