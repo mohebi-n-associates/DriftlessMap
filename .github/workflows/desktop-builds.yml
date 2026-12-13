@@ -112,7 +112,7 @@ jobs:
           if ($status -notin @("Valid", "NotSigned")) { throw "Invalid signature" }
           python packaging/check_candidate.py --executable $exe
 
-      - name: Check application from mounted macOS disk image
+      - name: Check application installed from the macOS disk image
         if: runner.os == 'macOS'
         shell: bash
         run: |
@@ -121,7 +121,10 @@ jobs:
           image=(${{ matrix.artifact }})
           hdiutil attach -readonly -nobrowse -mountpoint "$mount" "${image[0]}"
           trap 'hdiutil detach "$mount"' EXIT
-          app="$mount/DriftlessMap.app"
+          app="$RUNNER_TEMP/DriftlessMap.app"
+          ditto "$mount/DriftlessMap.app" "$app"
+          hdiutil detach "$mount"
+          trap - EXIT
           if codesign -dv "${image[0]}" 2>/dev/null; then
             codesign --verify --strict "${image[0]}"
             codesign --verify --deep --strict "$app"
