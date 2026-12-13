@@ -2246,7 +2246,8 @@ or changed registration makes the probe out of date.
 Double-click a row's project to open it in a new window, fix it, save it, then
 **Reload**.
 
-**The atlas.** The window looks for the atlas the projects were mapped to (the
+**The atlas.** A failed replacement keeps the previous atlas and session checks together.
+The window looks for the atlas the projects were mapped to (the
 one loaded in the main window, then the one last used) and checks it by
 content; otherwise **Load atlas folder…**. Sessions mapped to another atlas
 are marked *different atlas*. Without an atlas, tracks are drawn without

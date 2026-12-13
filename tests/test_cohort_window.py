@@ -158,10 +158,18 @@ class CohortWindowTests(unittest.TestCase):
             np.testing.assert_allclose(window.bregma_vox, BREGMA)
             image = window.slices["coronal"].image.image
             self.assertEqual(image.shape[:2], (SHAPE[0], SHAPE[2]))
-            # A different atlas leaves every session out.
+            # Both a failed read and a mismatch preserve the displayed cohort.
+            previous = window.cohort
+            with mock.patch.object(R.ReportAtlas, "load", side_effect=ValueError("broken")), \
+                    mock.patch.object(R, "verify_atlas", return_value=lambda reference: True):
+                window.use_atlas(tmp)
+            self.assertIs(window.cohort, previous)
+            self.assertIs(window.atlas, atlas)
+            self.assertIn("broken", window.atlas_status.text())
             with mock.patch.object(R, "verify_atlas", return_value=lambda reference: False):
                 window.use_atlas(tmp)
-            self.assertEqual(window.cohort.tracks, [])
+            self.assertIs(window.cohort, previous)
+            self.assertTrue(window.cohort.tracks)
             from PyQt6.QtWidgets import QMessageBox
             with mock.patch.object(QMessageBox, "question", side_effect=[
                     QMessageBox.StandardButton.Cancel, QMessageBox.StandardButton.Discard]):
