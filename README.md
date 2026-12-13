@@ -108,7 +108,7 @@ Python package for developers. The current release is 2.11.0.
 
 No Python or Conda installation is required. Download the asset for your
 computer from [GitHub Releases](https://github.com/mohebi-n-associates/DriftlessMap/releases).
-From the [2.11.0 release](https://github.com/mohebi-n-associates/DriftlessMap/releases/tag/v2.11.0):
+From the [2.11.0 release](https://github.com/mohebi-n-associates/DriftlessMap/releases/tag/v2.11.0+build.2):
 
 - **Windows 64-bit:** download `DriftlessMap-2.11.0-Windows-x64.zip`, extract
   the complete folder, and double-click `DriftlessMap.exe`. Do not move the

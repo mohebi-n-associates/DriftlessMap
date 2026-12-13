@@ -51,7 +51,11 @@ used an isolated environment with the desktop constraints.
    and expected filenames agree. A manual **Build release candidates** run
    on a branch is a rehearsal only. Push the approved version tag
    (v followed by the package version) to build a promotable candidate.
-   For a manual rebuild select that tag as the workflow ref.
+   For a manual rebuild select that tag as the workflow ref. If a fix
+   requires a different commit before publication, retain the failed tag
+   and add a build suffix such as `+build.2` to the new tag. The full tag
+   identifies the candidate. The package version and filenames stay the
+   same. Always increment the package version after publication.
 2. Inspect the successful candidate artifact for that commit. Read
    `revision.txt`, `windows-signing.txt` and `macos-signing.txt`. Verify
    `SHA256SUMS` against the downloaded files. Keep a copy of the run ID,

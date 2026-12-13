@@ -709,7 +709,9 @@ universal undo for view, registration, file or display settings.
   extracted ZIP and mounted DMG with packaging/check_candidate.py.
   Manual branch runs can select diagnose_macos for an unsigned diagnostic
   without candidate artifacts. Tag runs always use the full test matrix.
-  Promotion requires the matching tag, commit and checksums. See
+  Before publication a failed tag stays in place. Use +build.N on a new
+  revision of the same unreleased version. Promotion verifies the full
+  tag, commit and checksums and strips only the suffix for package names. See
   release_validation.md before publishing. Only release.yml attaches assets.
 - `MANUAL.md`, `WhatsNew.md`, `UpdateLog.md`: user behavior and release history.
 - `tests/`: unittest-compatible test suite; CI also invokes it through pytest.

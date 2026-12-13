@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import re
 from pathlib import Path
 import runpy
 import subprocess
@@ -13,7 +14,9 @@ VERSION = runpy.run_path(str(ROOT / "driftlessmap" / "version.py"))["__version__
 
 
 def check_tag(tag):
-    if tag != "v" + VERSION:
+    # A failed build keeps its immutable tag. Rebuilds before publication
+    # use SemVer build metadata without changing the Python package version.
+    if not re.fullmatch(re.escape("v" + VERSION) + r"(?:[+]build[.][1-9][0-9]*)?", tag):
         raise ValueError(f"Tag {tag!r} does not match v{VERSION}")
 
 
