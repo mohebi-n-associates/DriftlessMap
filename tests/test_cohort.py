@@ -680,6 +680,16 @@ class TestReport(unittest.TestCase):
             self.assertTrue((out / "contact_coverage.csv").is_file())
             record = json.loads((out / "cohort_report.json").read_text())
             self.assertEqual(record["tracks"], 3)
+            self.assertEqual(record["outputs_sha256"]["contacts.csv"], R.sha256_file(out / "contacts.csv"))
+            from unittest.mock import patch
+            before = set(out.iterdir())
+            with patch.object(R, "write_csv", side_effect=OSError("disk full")):
+                self.assertEqual(cohort_cli.main([str(listing), "-o", str(out), "--pages", "key"]), 1)
+            self.assertEqual(set(out.iterdir()), before)
+            self.assertEqual(cohort_cli.main([str(listing), "-o", str(out), "--pages", "key"]), 2)
+            again, = set(out.iterdir()) - before
+            self.assertTrue((again / "cohort_report.pdf").is_file())
+            self.assertFalse((again / "figures/01_placement.svg").exists())
 
     def test_vector_region_preserves_voxel_area_holes_and_islands(self):
         from matplotlib.path import Path as MplPath
@@ -709,11 +719,11 @@ class TestReport(unittest.TestCase):
             result = R.write_report(cohort, tmp, atlas=atlas)
             self.assertTrue(result.pdf.is_file())
             import xml.etree.ElementTree as ET
-            for svg in (Path(tmp) / "figures").glob("*.svg"):
+            for svg in (result.folder / "figures").glob("*.svg"):
                 root = ET.parse(svg).getroot()
                 self.assertFalse(root.findall(".//{*}image"), svg.name)
                 self.assertTrue(root.findall(".//{*}text"), svg.name)
-            placement = (Path(tmp) / "figures/01_placement.svg").read_text()
+            placement = (result.folder / "figures/01_placement.svg").read_text()
             self.assertIn("panel-0-region-", placement)
             self.assertIn("Track crosses this slice", placement)
         rgb, extent = R.slice_image(atlas, C.Regions(LABELS), "coronal", 1.8, BREGMA)
@@ -745,7 +755,7 @@ class TestReport(unittest.TestCase):
         cohort = C.Cohort([session])
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)
-            R.write_report(cohort, out, pages=("depth", "key"), figure_width_mm=85)
+            out = R.write_report(cohort, out, pages=("depth", "key"), figure_width_mm=85).folder
             self.assertEqual(sorted(p.name for p in (out / "figures").iterdir()),
                              ["03_regions_along_tracks.pdf", "03_regions_along_tracks.svg"])
             self.assertTrue((out / "contacts.csv").is_file())

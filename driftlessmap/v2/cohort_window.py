@@ -883,6 +883,6 @@ class CohortWindow(QMainWindow):
         except (OSError, ValueError) as exc:
             set_status(self.report_status, "No report: {}".format(exc), "bad")
             return
-        set_status(self.report_status, "Report written: {} sessions, {} tracks.".format(
-            result.included, len(self.cohort.tracks)), "good")
+        set_status(self.report_status, "Report written: {} sessions, {} tracks in {}".format(
+            result.included, len(self.cohort.tracks), result.folder), "good")
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(result.pdf)))
