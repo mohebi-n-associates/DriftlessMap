@@ -8,7 +8,9 @@ or important workflows change.
 
 ## Project identity
 
-- Source version and current published release: **DriftlessMap 2.10.0**
+- Source version and current published release: **DriftlessMap 2.11.0**
+  (12 December 2026; protected saves, cohort verification, report integrity
+  and installation checks). 2.10.0
   (1 December 2026; cohorts: many projects' built probes in one review window
   and combined report). 2.9.4
   (17 November 2026; atlas identity by content, so a project opens with the
@@ -43,7 +45,7 @@ or important workflows change.
   HERBS copyright notice in `LICENSE.txt` (MIT condition), and preserve legacy
   HERBS file compatibility and coordinate field names where documented.
 
-## Unreleased launch changes
+## 2.11.0 launch changes
 
 - `ProjectSnapshot` retains `protected_project`. `protected_project_reason`
   routes imported, older and portable saves to a separate .dmap. Any
