@@ -25,6 +25,7 @@ from .. import cohort as C
 from .. import cohort_report as R
 from .. import file_dialogs
 from ..background import run_in_background
+from ..provenance import ATLAS_IDENTITY_FILES, path_stat_signature
 from ..interfaces import start_interface
 from ..user_settings import load_last_atlas_path
 
@@ -510,8 +511,14 @@ class CohortWindow(QMainWindow):
     def check_atlas(self):
         """Group sessions by atlas; find and load the atlas when it can be verified."""
         if self.atlas_folder is not None:
-            self.cohort.check_atlases(verify=R.verify_atlas(self.atlas_folder, self._verified))
-            return
+            try:
+                if self._signature == path_stat_signature(self.atlas_folder, ATLAS_IDENTITY_FILES):
+                    self.cohort.check_atlases(verify=R.verify_atlas(self.atlas_folder, self._verified))
+                    return
+            except OSError:
+                pass
+            self.atlas = self.atlas_folder = self.brain3d = None
+            set_status(self.atlas_status, "Atlas files changed. Checking again.", "warn")
         main = self.cohort.check_atlases()
         if main is None or not main.reference:
             return
@@ -540,26 +547,30 @@ class CohortWindow(QMainWindow):
             set_status(self.atlas_status, "Add sessions first: the atlas is checked "
                        "against their projects.", "warn")
             return
-        self._verified = tuple(v for v in verified if v)
-        verify = R.verify_atlas(folder, self._verified)
-        run_in_background(self, "Checking the atlas against the projects…",
-                          self.cohort.check_atlases, verify)
-        if not self.cohort.tracks:
-            set_status(self.atlas_status, "This atlas is not the one the projects were "
-                       "mapped to.", "bad")
-            self.refresh_table()
-            return
-        first = C.cohort_atlas(self.cohort)
+        from dataclasses import replace
+        # Borrow immutable arrays. Only the copied rows and track metadata may
+        # change until both verification and loading succeed.
+        candidate = replace(self.cohort, sessions=[
+            replace(s, tracks=[replace(t) for t in s.tracks]) for s in self.cohort.sessions])
+        known = tuple(v for v in verified if v)
         try:
-            atlas = self._shared_atlas(folder, first) or run_in_background(
+            signature = path_stat_signature(folder, ATLAS_IDENTITY_FILES)
+            run_in_background(self, "Checking the atlas against the projects…",
+                              candidate.check_atlases, R.verify_atlas(folder, known))
+            if not any(s.tracks and not s.is_problem for s in candidate.sessions):
+                raise ValueError("No track matches this atlas.")
+            first = C.cohort_atlas(candidate)
+            atlas = self._shared_atlas(folder, first, signature) or run_in_background(
                 self, "Reading the atlas…", R.ReportAtlas.load, folder, first.voxel_size_um)
+            if first.herbs_shape and tuple(atlas.labels.shape) != tuple(first.herbs_shape):
+                raise ValueError("The atlas volume has a different shape.")
+            if signature != path_stat_signature(folder, ATLAS_IDENTITY_FILES):
+                raise ValueError("The atlas changed during loading.")
         except (OSError, ValueError, KeyError) as exc:
-            set_status(self.atlas_status, "The atlas could not be read: {}".format(exc), "bad")
+            set_status(self.atlas_status, "Atlas unchanged. {}".format(exc), "bad")
             return
-        if first.herbs_shape and tuple(atlas.labels.shape) != tuple(first.herbs_shape):
-            set_status(self.atlas_status, "This atlas volume does not have the projects' "
-                       "shape.", "bad")
-            return
+        self.cohort = candidate
+        self._signature, self._verified = signature, known
         self.atlas, self.atlas_folder = atlas, str(folder)
         set_status(self.atlas_status, "{} ({:g} um), checked against the projects.".format(
             os.path.basename(str(folder).rstrip("/\\")), atlas.voxel_size_um), "good")
@@ -567,13 +578,15 @@ class CohortWindow(QMainWindow):
         self.refresh_table()
         self.reset_views()
 
-    def _shared_atlas(self, folder, first):
+    def _shared_atlas(self, folder, first, signature):
         """The main window's annotation when it has this atlas open (no second copy)."""
         engine = getattr(self.shell, "engine", None)
         if engine is None or getattr(engine, "volume_atlas_path", None) is None:
             return None
         if os.path.normcase(os.path.abspath(engine.volume_atlas_path)) != \
                 os.path.normcase(os.path.abspath(folder)):
+            return None
+        if getattr(engine, "_loaded_atlas_signatures", {}).get(os.path.abspath(folder)) != signature:
             return None
         labels = getattr(engine.atlas_view, "atlas_label", None)
         if labels is None or tuple(np.shape(labels)) != tuple(first.herbs_shape):
@@ -704,10 +717,7 @@ class CohortWindow(QMainWindow):
         summaries = {path: self.cache[os.path.normcase(str(Path(path).resolve()))]
                      for path, _name in session.candidates}
         C.apply_choice(session, choice, summaries)
-        if self.atlas_folder is not None:
-            self.cohort.check_atlases(verify=R.verify_atlas(self.atlas_folder, self._verified))
-        else:
-            self.cohort.check_atlases()
+        self.check_atlas()
         self.refresh_table()
         self.reset_views()
 

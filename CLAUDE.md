@@ -55,6 +55,8 @@ or important workflows change.
 
 - read_exports rejects unreadable trajectory sets and records conflicting shanks as probe problems. Contact files remain optional.
 
+- CohortWindow.use_atlas stages copied session and track metadata and checks atlas signatures before sharing or installing a volume.
+
 ## Undo (2.9.2, fixed in 2.9.3)
 
 The top Undo button and Ctrl/Cmd+Z (`undo_called`) take back the newest of three
