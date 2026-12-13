@@ -61,6 +61,8 @@ or important workflows change.
 
 - ProjectProbe.inputs captures read-time stats for projects or trajectory, track and optional contacts. Save reconstruction_digest with each cohort row. Report publication checks included inputs and writes cohort_share.json from an allowlist.
 
+- install_check.check creates a new example directory for --check-install, optionally with --classic. Check the process status and check.json together.
+
 ## Undo (2.9.2, fixed in 2.9.3)
 
 The top Undo button and Ctrl/Cmd+Z (`undo_called`) take back the newest of three

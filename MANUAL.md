@@ -2622,6 +2622,9 @@ message.
 When loading another project over active work, DriftlessMap asks whether to save the
 current project first.
 
+For a synthetic project with expected orientation and pixel checks, see the
+[installation self-test](README.md#verify-an-installation).
+
 ### 18.3 Saving and loading layers
 
 Use **File > Save Layer > Current Layer** when exactly one layer is selected, or

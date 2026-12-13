@@ -64,6 +64,24 @@ DriftlessMap 1.6.1 remains available from its
 [release page](https://github.com/mohebi-n-associates/DriftlessMap/releases/tag/v1.6.1)
 and with `pip install "driftlessmap==1.6.1"`.
 
+## Verify an installation
+
+Run the following with a new folder name from the installed command line.
+For a desktop build use the path to the executable in place of `driftlessmap`.
+
+```bash
+driftlessmap --check-install check-v2
+driftlessmap --classic --check-install check-classic
+```
+
+Each check starts the interface, saves a synthetic section, removes its
+temporary PNG, reopens the embedded image, compares the pixels and renders a
+PDF. A successful process leaves `check.json` with the installed version,
+interface and shape `[192, 320, 3]`. Open `orientation.dmap` and compare to
+`orientation.pdf`. Expect a red square at top left, a small blue square in the
+centre and a green rectangle at bottom right. There is no atlas or biological
+data in this example.
+
 ## Installation
 
 DriftlessMap is available as a desktop application for end users and as a
