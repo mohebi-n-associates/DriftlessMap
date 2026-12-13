@@ -45,6 +45,8 @@ or important workflows change.
 
 - ProjectSnapshot retains protected_project. project_io.protected_project_reason routes imported, older and portable saves to a separate .dmap in both interfaces.
 
+- cohort.save_cohort raises OSError when the archive writer returns failure.
+
 ## Undo (2.9.2, fixed in 2.9.3)
 
 The top Undo button and Ctrl/Cmd+Z (`undo_called`) take back the newest of three

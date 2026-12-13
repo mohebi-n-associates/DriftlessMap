@@ -1287,7 +1287,9 @@ def save_cohort(path, cohort, settings=None, atlas_folder=None):
         "settings": clean_settings(settings),
         "atlas_folder": str(atlas_folder) if atlas_folder else None,
     }
-    save_driftlessmap_file(str(path), payload, "cohort")
+    success, error = save_driftlessmap_file(str(path), payload, "cohort")
+    if not success:
+        raise OSError(error)
 
 
 def clean_settings(settings):
