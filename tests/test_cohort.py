@@ -642,6 +642,26 @@ class TestAtlasAndRegions(unittest.TestCase):
 
 
 class TestReport(unittest.TestCase):
+    def test_report_preserves_input_identity_and_detects_changes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            folder = export_folder(root, "private-animal", "session", {"p": merged_probe(0.3, 1.8)})
+            cohort = C.load_cohort(C.parse_session_list(str(folder)))
+            out = R.write_report(cohort, root / "out", pages=["key"]).folder
+            private = json.loads((out / "cohort_report.json").read_text())
+            self.assertEqual(len(private["sessions"][0]["inputs"]), 3)
+            public = (out / "cohort_share.json").read_text()
+            self.assertNotIn("private-animal", public)
+            self.assertNotIn(tmp, public)
+            next(folder.rglob("*_contacts.csv")).unlink()
+            with self.assertRaisesRegex(ValueError, "Reload"):
+                R.write_report(cohort, root / "again", pages=["key"])
+            self.assertFalse((root / "again").exists())
+            lines, saved = C.saved_choices(C.cohort_payload(cohort))
+            again = C.load_cohort(lines)
+            C.apply_saved(again.sessions, saved)
+            self.assertFalse(again.included)
+
     def test_cli_writes_report(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

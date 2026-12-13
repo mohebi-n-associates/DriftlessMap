@@ -18,6 +18,8 @@
 
 - Cohort reports publish as complete directories with checksums. Existing folders receive a dated subfolder, keeping earlier runs intact.
 
+- Reports check for changed source files and include a path-free manifest. Changed reconstructions start unticked for review.
+
 ## 2.10.0 — 1 December 2026
 
 - New: cohorts. Gather the built probes of many projects (one per recording
