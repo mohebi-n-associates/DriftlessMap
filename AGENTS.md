@@ -43,25 +43,27 @@ or important workflows change.
   HERBS copyright notice in `LICENSE.txt` (MIT condition), and preserve legacy
   HERBS file compatibility and coordinate field names where documented.
 
-- ProjectSnapshot retains protected_project. project_io.protected_project_reason routes imported, older and portable saves to a separate .dmap in both interfaces.
+## Unreleased launch changes
 
-- cohort.save_cohort raises OSError when the archive writer returns failure.
-
-- CohortWindow compares cohort_payload with its saved baseline before replacing a cohort.
-
-- Export all results writes driftlessmap-export.json (export_workflow.BULK_MANIFEST). Cohort discovery also recognizes older named layouts. Folder cache version 2 retains the marker.
-
-- cohort.saved_choices resolves ListLine.project for both reload and reopen. Ambiguous project and probe pairs require an explicit selection.
-
-- read_exports rejects unreadable trajectory sets and records conflicting shanks as probe problems. Contact files remain optional.
-
-- CohortWindow.use_atlas stages copied session and track metadata and checks atlas signatures before sharing or installing a volume.
-
-- cohort_report.write_report stages on the destination filesystem and publishes by directory rename. Use ReportResult.folder for the actual path. CLI --check bypasses the folder cache.
-
-- ProjectProbe.inputs captures read-time stats for projects or trajectory, track and optional contacts. Save reconstruction_digest with each cohort row. Report publication checks included inputs and writes cohort_share.json from an allowlist.
-
-- install_check.check creates a new example directory for --check-install, optionally with --classic. Check the process status and check.json together.
+- `ProjectSnapshot` retains `protected_project`. `protected_project_reason`
+  routes imported, older and portable saves to a separate .dmap.
+- `save_cohort` raises OSError on archive failure. `CohortWindow` compares
+  `cohort_payload` with its saved baseline before replacing a cohort.
+  `saved_choices` resolves `ListLine.project` on reload and reopen.
+  Ambiguous project and probe pairs require an explicit selection.
+- Export all results writes `driftlessmap-export.json` (BULK_MANIFEST).
+  Cohort discovery recognizes older named layouts too. Folder cache version
+  2 retains the marker. `read_exports` rejects unreadable trajectory sets
+  and records conflicting shanks as problems. Contact files remain optional.
+- `CohortWindow.use_atlas` stages session and track metadata and checks
+  atlas signatures before sharing or installing a volume.
+- `ProjectProbe.inputs` captures read-time file stats. Each cohort row can
+  record a `reconstruction_digest`. `write_report` checks included inputs,
+  creates `cohort_share.json` from an allowlist, stages on the destination
+  filesystem and publishes by directory rename. Use `ReportResult.folder`
+  for the actual path. CLI --check bypasses the folder cache.
+- `install_check.check` creates a new example directory for --check-install,
+  optionally with --classic. Check exit status and check.json together.
 
 ## Undo (2.9.2, fixed in 2.9.3)
 
@@ -109,7 +111,7 @@ universal undo for view, registration, file or display settings.
   the loaded folder still matches its load-time signature); project
   loading passes `replacing_document=True`. V2 File > New window starts a
   fresh process (`open_new_window`). Save (`project.save`) writes to
-  `current_project_path` without a dialog; `project.save_as` asks; the
+  `current_project_path` for an ordinary current-schema project; `project.save_as` asks; the
   portable copy is written `as_copy`. Every shell message is kept in
   `activity` (warnings/errors counted on `activity_button`, `show_activity`).
   Below `COMPACT_WIDTH` the inspector folds away (`resizeEvent`); step panels

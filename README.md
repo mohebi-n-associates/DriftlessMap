@@ -64,9 +64,26 @@ DriftlessMap 1.6.1 remains available from its
 [release page](https://github.com/mohebi-n-associates/DriftlessMap/releases/tag/v1.6.1)
 and with `pip install "driftlessmap==1.6.1"`.
 
+## Support and validation
+
+The published package is classified as beta. The desktop targets are Windows
+x64 and Apple Silicon macOS. Linux CI tests the Python package across Python
+3.10–3.14. See the [validation ledger](release_validation.md) for measured
+results, pending platform checks and known gaps. Check the release notes for
+the exact OS versions and signing status of the build you plan to install.
+Keep a backup before migrating a project. Verify anatomical orientation and
+registration before interpreting exported coordinates.
+
+[Report an issue](https://github.com/mohebi-n-associates/DriftlessMap/issues)
+with the version, operating system, CPU architecture, install method,
+interface, input format and dimensions, atlas version, reproduction steps,
+expected result and observed message. Remove private paths and identifiers.
+Use the synthetic example below if it reproduces the issue.
+
 ## Verify an installation
 
-Run the following with a new folder name from the installed command line.
+The following check is available in the development build after 2.10.0.
+Run it with a new directory name from the installed command line.
 For a desktop build use the path to the executable in place of `driftlessmap`.
 
 ```bash
@@ -101,10 +118,10 @@ From the [2.10.0 release](https://github.com/mohebi-n-associates/DriftlessMap/re
   includes the DriftlessMap icon and all Python dependencies. Intel Macs are
   not covered by the desktop build; use the Conda/pip installation below.
 
-Release builds are currently unsigned. If Windows SmartScreen or macOS
+The 2.10.0 desktop builds are documented as unsigned. If Windows SmartScreen or macOS
 Gatekeeper displays a warning, verify that the file came from the official
-release page before bypassing the warning. Code signing and notarization are
-planned for a future release.
+release page before bypassing the warning. For builds with a `SHA256SUMS` file, compare the download with
+the published checksum and review the accompanying signing record.
 
 If macOS reports that Apple could not verify that DriftlessMap is free of
 malware:

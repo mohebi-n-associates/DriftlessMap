@@ -1,10 +1,14 @@
 ## Unreleased
 
+### Project and cohort saves
+
 - Save protects opened portable archives, older project schemas and legacy files by asking for a separate working project.
 
 - A failed cohort save now shows the write error and leaves the previous file selection intact.
 
 - The cohort window asks before discarding unsaved edits on close or replacement.
+
+### Reviewing sessions
 
 - Named and renamed bulk exports no longer steer automatic probe selection. Working projects take priority.
 
@@ -16,11 +20,15 @@
 
 - An unreadable or incompatible replacement atlas leaves the previous cohort, labels and eligibility together.
 
+### Reports
+
 - Cohort reports publish as complete directories with checksums. Existing folders receive a dated subfolder, keeping earlier runs intact.
 
 - Reports check for changed source files and include a path-free manifest. Changed reconstructions start unticked for review.
 
-- Run driftlessmap --check-install NEW_DIRECTORY to check startup, embedded image recovery and PDF rendering. The example project and expected orientation remain available for inspection.
+### Installation and distribution
+
+- Run `driftlessmap --check-install NEW_DIRECTORY` to check startup, embedded image recovery and PDF rendering. The example project and expected orientation remain available for inspection.
 
 - Release candidates now check both interfaces from the installed wheel, Windows ZIP and macOS disk image. Publication reuses the checked files and includes SHA-256 checksums and signing information.
 

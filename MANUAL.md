@@ -500,9 +500,8 @@ shortcut's target) or set the environment variable
 `DRIFTLESSMAP_INTERFACE=classic`. A command-line flag wins over the variable.
 In the 2.0 interface, **Help > Open the classic interface** opens the classic
 one in a new window; in the classic interface, **Help > Open the 2.0 Preview**
-does the reverse. Open a copy of a project
-when trying the preview: projects it saves use payload schema 3, which
-DriftlessMap 1.6 and earlier refuse.
+does the reverse. Both interfaces save schema 4 projects. Keep an original
+copy for use in DriftlessMap 2.3 and earlier.
 
 The window has four areas:
 
@@ -2235,7 +2234,8 @@ status and track length. Untick a session to leave it out.
 | ok | Usable, no warnings |
 | source mapping history not recorded | Built before mapping records (2.0.0): whether it is current cannot be checked |
 | registration not reviewed | It was mapped from a registration that was not marked reviewed |
-| out of date | Its section was mapped again, or a stored section's registration changed, after it was built. Unticked until you tick it |
+| out of date | Its section was mapped again, or a section’s registration changed, after it was built. Unticked until you tick it |
+| not verified | A section has no usable saved registration fingerprint. Open and check the source project. |
 | atlas not verified | Its atlas was not checked against an atlas folder (load one). Probes built before reconstructions recorded the atlas checksum are checked with the atlas their project was saved with |
 | from exported CSVs (no project) | Read from the probe's exported CSVs: mapping and review cannot be checked, its atlas only by voxel size and Bregma. Double-clicking it opens its folder |
 | file missing, no project found, cannot be read, no built probe, choose a probe, probe not in project, no track data, different atlas | The session cannot be used; the tooltip says why. Probes built before reconstruction data was recorded must be built again |
@@ -2608,16 +2608,15 @@ original histology file (including CZI), or every image used by a folder-based
 source. Portable projects can be much larger. The volume atlas remains linked
 and verified rather than duplicated.
 
-In the 2.0 interface (since 2.5.8), **File > Save project** (Ctrl+S) saves to
-the open project's file without asking, and asks for a destination for new projects.
-When opening a legacy file, a project from an older schema or a portable
-archive, Save asks for a different `.dmap` to preserve the original. The
-working copy embeds the section images and links available originals. Choose
-**Save portable copy…** to pack source files again. After a normal save, **Save project as…** (Ctrl+Shift+S) saves under a new name, which
-becomes the open project. **Save portable copy…** writes a portable copy and
-leaves the open project's file as it is. Any notes from a save (an original
-that could not be packed, a changed file not linked) stay in its final
-message.
+In the 2.0 interface, **File > Save project** (Ctrl+S) saves to the open
+project. For a new project, a legacy file, an older schema or a portable
+archive, choose a new `.dmap` file. The original stays intact. The new
+working project embeds section images and links available sources.
+
+**Save project as…** (Ctrl+Shift+S) makes the chosen file the open project.
+**Save portable copy…** packs available originals and leaves the current
+file and save destination unchanged. Check the save messages for missing
+or changed sources.
 
 When loading another project over active work, DriftlessMap asks whether to save the
 current project first.
