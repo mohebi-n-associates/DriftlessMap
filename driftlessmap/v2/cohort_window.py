@@ -406,6 +406,7 @@ class CohortWindow(QMainWindow):
         return True
 
     _saved, _saved_atlas = None, None
+    _before_reload = None
 
     def add_projects(self):
         paths, _filter = file_dialogs.get_open_file_names(
@@ -425,6 +426,7 @@ class CohortWindow(QMainWindow):
         self.progress.setValue(0)
         self.progress.setVisible(True)
         self.stop_button.setVisible(True)
+        self.table.setEnabled(False)
         self.thread = QThread()
         self.loader = _Loader(lines, self.cache, C.FolderCache.default())
         self.loader.moveToThread(self.thread)
@@ -451,6 +453,15 @@ class CohortWindow(QMainWindow):
         self.thread = self.loader = None
         self.progress.setVisible(False)
         self.stop_button.setVisible(False)
+        self.table.setEnabled(True)
+        previous, self._before_reload = self._before_reload, None
+        if previous is not None and stopped:
+            self.cohort, self.cache = previous
+            self._saved = None
+            self.refresh_table()
+            self.reset_views()
+            set_status(self.report_status, "Reload stopped. Kept the previous sessions.", "warn")
+            return
         self.cohort.sessions.sort(key=lambda s: s.order)
         opening = self._saved is not None
         if opening:
@@ -466,21 +477,22 @@ class CohortWindow(QMainWindow):
         self.refresh_table()
         self.reset_views()
 
-        if opening and not stopped and not getattr(self, "_reloading", False):
+        if opening and not stopped and previous is None:
             self._saved_state = self._state()
-        self._reloading = False
 
     def reload(self):
         if self.thread is not None or not self.cohort.sessions:
             return
         lines, self._saved = C.saved_choices(self._state())
-        self._reloading = True
-        self.cache.clear()
-        self.cohort.sessions = []
+        self._before_reload = self.cohort, self.cache
+        self.cohort = C.Cohort(source=self.cohort.source)
+        self.cache = {}
         self.table.setRowCount(0)
         self.start_loading(lines)
 
     def remove_selected(self):
+        if self.thread is not None:
+            return
         rows = sorted({index.row() for index in self.table.selectedIndexes()})
         if not rows:
             return
@@ -536,6 +548,8 @@ class CohortWindow(QMainWindow):
                        "last used. Load its folder to draw anatomy.", "warn")
 
     def choose_atlas(self):
+        if self.thread is not None:
+            return
         folder = file_dialogs.get_existing_directory(self, "Processed atlas folder", "")
         if folder:
             self.use_atlas(folder)

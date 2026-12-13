@@ -2225,7 +2225,7 @@ reported missing under the path as written. The command line's `--root
 FOLDER` (repeatable) names where to look instead.
 
 **Checking the table.** Rows appear as each project is read (Stop keeps those
-read so far). Each row shows the animal and session (guessed from the path;
+read so far on import. Stopping Reload restores the previous table). Each row shows the animal and session (guessed from the path;
 double-click to correct them), the probe (a list when there is a choice), its
 status and track length. Untick a session to leave it out.
 

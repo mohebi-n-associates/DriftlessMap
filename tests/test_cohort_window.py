@@ -88,6 +88,12 @@ class CohortWindowTests(unittest.TestCase):
             self.assertEqual(len(window.cohort.tracks), 1)
             window.table.item(1, W.ANIMAL).setText("IM-22")
             self.assertEqual(window.session_at(1).animal, "IM-22")
+            previous = window.cohort
+            window.reload()
+            window.stop_loading()
+            wait_for(lambda: window.thread is None)
+            self.assertIs(window.cohort, previous)
+            self.assertEqual(window.session_at(1).animal, "IM-22")
             with mock.patch.object(window, "check_atlas"):
                 window.reload()
                 wait_for(lambda: window.thread is None)
