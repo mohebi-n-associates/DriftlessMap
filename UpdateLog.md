@@ -12,6 +12,8 @@
 
 - Cohorts check the active section’s saved registration too. A stale shank keeps the entire probe unticked by default, in either shank order.
 
+- CSV-only cohorts report broken exports and block duplicate, mixed-folder or inconsistently numbered shanks.
+
 ## 2.10.0 — 1 December 2026
 
 - New: cohorts. Gather the built probes of many projects (one per recording

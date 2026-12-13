@@ -779,7 +779,9 @@ def track_from_export(trajectory_path):
     track_path = _export_part(trajectory_path, "_track.csv")
     if not track_path.is_file():
         raise ValueError("{} is missing".format(track_path.name))
-    samples = [row for row in _rows(track_path) if row.get("probe_name") == name]
+    samples = _rows(track_path)
+    if any(row.get("probe_name") != name for row in samples):
+        raise ValueError("{} contains a different probe".format(track_path.name))
     if len(samples) < 2:
         raise ValueError("{} has no labelled centreline for {}".format(track_path.name, name))
     voxel = _float(summary, "atlas_voxel_size_um")
@@ -798,8 +800,9 @@ def track_from_export(trajectory_path):
     lookup = {}
     contact_depth, contact_ids = np.zeros(0), np.zeros(0, np.int64)
     contacts_path = _export_part(trajectory_path, "_contacts.csv")
-    contacts = [r for r in _rows(contacts_path) if r.get("probe_name") == name] \
-        if contacts_path.is_file() else []
+    contacts = _rows(contacts_path) if contacts_path.is_file() else []
+    if any(row.get("probe_name") != name for row in contacts):
+        raise ValueError("{} contains a different probe".format(contacts_path.name))
     for row in samples + contacts:
         lookup.setdefault(int(row["structure_id"]),
                           (row.get("structure_acronym") or "", row.get("structure_name") or ""))
@@ -849,16 +852,25 @@ def read_exports(trajectories):
             name, track = track_from_export(path)
         except (OSError, UnicodeDecodeError, csv.Error, KeyError, TypeError,
                 ValueError) as exc:
-            problems.append("{}: {}".format(path.name, exc))
+            problems.append("{}: {}".format(path, exc))
             continue
         probe_name, _shank = probe_and_shank(name)
         probe = summary.probes.setdefault(probe_name, ProjectProbe(probe_name))
         probe.exports.append(path)
-        if all(t.shank != track.shank for t in probe.tracks):
+        if any(t.shank == track.shank for t in probe.tracks):
+            probe.problem = "Duplicate shank in {}".format(", ".join(map(str, probe.exports)))
+        elif path.parent != probe.exports[0].parent:
+            probe.problem = "Shanks from different folders: {}".format(
+                ", ".join(map(str, probe.exports)))
+        else:
             probe.tracks.append(track)
     for probe in summary.probes.values():
         probe.tracks.sort(key=lambda track: track.shank)
-    if problems and not summary.probes:
+        numbers = [t.shank for t in probe.tracks]
+        if numbers != [0] and numbers != list(range(1, len(numbers) + 1)):
+            probe.problem = probe.problem or "Missing or conflicting shanks for {}".format(probe.name)
+    # A broken trajectory can lack even its probe name. Never infer membership.
+    if problems:
         summary.error = "; ".join(problems)
     return summary
 

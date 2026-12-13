@@ -2190,6 +2190,11 @@ results folders) is chosen; otherwise the session asks you to choose one.
 Sessions are read eight at a time, and each depth of a session's folders is
 listed at once, which matters on a network share.
 
+If a trajectory or its track cannot be read, separate or repair the CSV
+sets before retrying. Duplicate shanks, gaps in shank numbering and shanks
+split between folders block that probe. A missing optional contacts file
+means contact coverage is unknown. Keep one export run per folder.
+
 **Searching again is quick.** What each search found in a folder (its
 sub-folders and its project and probe-export files) is kept, with the
 folder's modification time, in `cohort_folders.json` in DriftlessMap's

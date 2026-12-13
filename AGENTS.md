@@ -53,6 +53,8 @@ or important workflows change.
 
 - cohort.saved_choices resolves ListLine.project for both reload and reopen. Ambiguous project and probe pairs require an explicit selection.
 
+- read_exports rejects unreadable trajectory sets and records conflicting shanks as probe problems. Contact files remain optional.
+
 ## Undo (2.9.2, fixed in 2.9.3)
 
 The top Undo button and Ctrl/Cmd+Z (`undo_called`) take back the newest of three
