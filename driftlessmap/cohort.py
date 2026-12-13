@@ -1266,7 +1266,7 @@ def _session_key(path, probe):
     return (os.path.normcase(os.path.normpath(str(path))), probe)
 
 
-def save_cohort(path, cohort, settings=None, atlas_folder=None):
+def cohort_payload(cohort, settings=None, atlas_folder=None):
     """Save a cohort (``.dmapcohort``): the listed paths, the probe chosen for
     each, the labels and ticks the user set and the display settings. The
     projects themselves are not copied; they are read again on opening."""
@@ -1287,6 +1287,11 @@ def save_cohort(path, cohort, settings=None, atlas_folder=None):
         "settings": clean_settings(settings),
         "atlas_folder": str(atlas_folder) if atlas_folder else None,
     }
+    return payload
+
+
+def save_cohort(path, cohort, settings=None, atlas_folder=None):
+    payload = cohort_payload(cohort, settings, atlas_folder)
     success, error = save_driftlessmap_file(str(path), payload, "cohort")
     if not success:
         raise OSError(error)

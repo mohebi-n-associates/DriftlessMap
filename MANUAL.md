@@ -2284,7 +2284,8 @@ all animals. The live table filter shows visible session and animal counts;
 ticked sessions determine report inclusion. The inclusion page counts warnings
 separately, so one session can appear on several warning rows.
 
-**Saving.** **Save cohort…** writes a `.dmapcohort` with the listed paths, the
+**Saving.** Closing or opening another cohort asks about unsaved changes.
+**Save cohort…** writes a `.dmapcohort` with the listed paths, the
 probe chosen for each session, your labels and ticks, the display settings and
 the atlas folder. The projects are read again when it is opened, so their
 latest saved state is used. Only ticks you changed are put back; a session

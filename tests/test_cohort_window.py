@@ -156,7 +156,11 @@ class CohortWindowTests(unittest.TestCase):
             with mock.patch.object(R, "verify_atlas", return_value=lambda reference: False):
                 window.use_atlas(tmp)
             self.assertEqual(window.cohort.tracks, [])
-            window.close()
+            from PyQt6.QtWidgets import QMessageBox
+            with mock.patch.object(QMessageBox, "question", side_effect=[
+                    QMessageBox.StandardButton.Cancel, QMessageBox.StandardButton.Discard]):
+                self.assertFalse(window.close())
+                self.assertTrue(window.close())
 
     @isolated
     def test_shell_opens_cohort_window(self):
