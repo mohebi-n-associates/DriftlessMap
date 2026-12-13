@@ -263,6 +263,21 @@ class TestSessions(unittest.TestCase):
         self.assertEqual(C.exported_probe_names(folder), ["probeB"])
         self.assertEqual(self.resolve(folder).probe, "probeB")
 
+    def test_named_and_renamed_bulk_exports_are_fallback_only(self):
+        probes = {"A": merged_probe(0.3, 1.8), "B": merged_probe(0.5, 1.9)}
+        folder = session_folder(self.root, "IM-4", "s", probes, exported="B")
+        for name in ("Mouse7 results 2026-12-12 1200", "renamed"):
+            bulk = folder / name
+            write_project(bulk / "Mouse7.dmap", probes)
+            if name == "renamed":
+                (bulk / C.BULK_MANIFEST).write_text("{}")
+            (bulk / "probes").mkdir()
+            (bulk / "probes" / "A_trajectory.csv").write_text("probe_name\nA\n")
+        self.assertEqual(C.exported_probe_names(folder), ["B"])
+        session = self.resolve(folder)
+        self.assertEqual(session.probe, "B")
+        self.assertEqual(session.project.name, "IM-4_left.dmap")
+
     def test_mapping_status(self):
         ledger = MappingLedger()
         open_section, other = new_identifier(), new_identifier()

@@ -49,6 +49,8 @@ or important workflows change.
 
 - CohortWindow compares cohort_payload with its saved baseline before replacing a cohort.
 
+- Export all results writes driftlessmap-export.json (export_workflow.BULK_MANIFEST). Cohort discovery also recognizes older named layouts. Folder cache version 2 retains the marker.
+
 ## Undo (2.9.2, fixed in 2.9.3)
 
 The top Undo button and Ctrl/Cmd+Z (`undo_called`) take back the newest of three

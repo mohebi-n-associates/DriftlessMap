@@ -1,6 +1,11 @@
 """Export orchestration through the shared application operations interface."""
+import json
 import os
+from pathlib import Path
 from .probe_csv import write_probe_csv_files
+
+
+BULK_MANIFEST = "driftlessmap-export.json"
 
 
 def export_all_results(engine, folder):
@@ -23,6 +28,10 @@ def export_all_results(engine, folder):
     stem = (os.path.splitext(os.path.basename(engine.current_project_path))[0]
             if getattr(engine, "current_project_path", None) else "project")
     project = os.path.join(folder, "{}.dmap".format(stem))
+    marker = Path(folder) / BULK_MANIFEST
+    marker.write_text(json.dumps({"kind": "all-results", "project": Path(project).name,
+                                  "version": 1}), encoding="utf-8")
+    paths.append(str(marker))
     if engine.save_project_called(path=project, as_copy=True):
         paths.append(project)
     else:
