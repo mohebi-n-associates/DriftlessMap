@@ -428,6 +428,17 @@ class TestExportedSessions(unittest.TestCase):
         self.assertEqual([t.shank for t in chosen.tracks], [1, 2])
         self.assertEqual(self.resolve(folder, "r").status, C.PROBE_NOT_FOUND)
 
+    def test_partial_and_duplicate_exports_are_blocked(self):
+        folder = export_folder(self.root, "IM", "s", {
+            "p shank 1": merged_probe(0.3, 1.8), "p shank 2": merged_probe(0.5, 1.8)})
+        paths = sorted(folder.rglob("*_trajectory.csv"))
+        summary = C.read_exports([paths[0], paths[0]])
+        self.assertIn("Duplicate", summary.probes["p"].problem)
+        C._export_part(paths[1], "_track.csv").unlink()
+        session = self.resolve(folder)
+        self.assertFalse(session.include)
+        self.assertIn("missing", session.detail)
+
     def test_broken_exports_are_reported(self):
         folder = self.root / "IM-1" / "s"
         folder.mkdir(parents=True)
