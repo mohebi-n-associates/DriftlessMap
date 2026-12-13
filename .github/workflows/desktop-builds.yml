@@ -4,12 +4,42 @@ on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      diagnose_macos:
+        description: Run only the unsigned Mac diagnostic, without producing a candidate
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
+  diagnose:
+    if: inputs.diagnose_macos == true && github.ref_type == 'branch'
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: ./packaging/build_macos.sh
+      - name: Check both interfaces and inspect any crash
+        run: |
+          app=dist/DriftlessMap.app/Contents/MacOS/DriftlessMap
+          status=0
+          for ui in v2 classic; do
+            "$app" "--$ui" --check-install "$RUNNER_TEMP/$ui" || status=$?
+            ls -l "$RUNNER_TEMP/$ui"
+          done
+          if [[ "$status" != 0 ]]; then
+            sleep 5
+            python packaging/mac_crash.py
+          fi
+          exit "$status"
+
   tests:
+    if: inputs.diagnose_macos != true || github.ref_type == 'tag'
     uses: ./.github/workflows/ci.yml
 
   desktop:
