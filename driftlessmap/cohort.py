@@ -33,6 +33,7 @@ from typing import Optional
 
 import numpy as np
 
+from .state_digest import state_digest
 from .export_workflow import BULK_MANIFEST
 from .mapping_records import (
     NOT_RECORDED, OTHER_SECTION, REGISTRATION_CHANGED, REMAPPED, UNVERIFIED,
@@ -623,6 +624,7 @@ class ProjectProbe:
     problem: str = ""
     status: str = ""          # mapping status (mapping_records)
     review: str = ""          # review state of the registration it was mapped from
+    inputs: dict = field(default_factory=dict)
     exports: list = field(default_factory=list)   # trajectory CSVs it was read from
 
 
@@ -690,6 +692,21 @@ def _reviews(entries, ledger):
     return states
 
 
+def input_stamp(path):
+    """Cheap change detection without reading embedded microscopy images."""
+    try:
+        info = path.stat()
+    except FileNotFoundError:
+        return None
+    return (info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+
+
+def check_inputs(inputs):
+    for path, stamp in inputs.items():
+        if input_stamp(path) != stamp:
+            raise ValueError("Source changed. Reload the cohort before reporting: {}".format(path))
+
+
 def read_project(path):
     """A ProjectSummary of a project file; its error says why it cannot be read."""
     path = Path(path)
@@ -697,11 +714,15 @@ def read_project(path):
     if not path.is_file():
         summary.error = FILE_MISSING
         return summary
+    stamp = input_stamp(path)
     # Stored sections carry their images; only their summaries are needed.
     data, error = load_driftlessmap_file(str(path), keys=PROJECT_FIELDS,
                                          without_arrays=("sections",))
     if error is not None or not isinstance(data, dict):
         summary.error = error or "not a project"
+        return summary
+    if input_stamp(path) != stamp:
+        summary.error = "Project changed while reading. Reload the cohort."
         return summary
     software = data.get("software") or {}
     summary.software = str(software.get("version") or "") if isinstance(software, dict) else ""
@@ -724,6 +745,7 @@ def read_project(path):
             continue  # a planned probe, not a reconstruction
         probe_name, _shank = probe_and_shank(name)
         probe = summary.probes.setdefault(probe_name, ProjectProbe(probe_name))
+        probe.inputs[path] = stamp
         entries = valid_derivation(derivation)
         status = _mapping_status(entries, ledger, section_id, stored,
                                  data.get("active_registration"))
@@ -849,13 +871,17 @@ def read_exports(trajectories):
     problems = []
     for path in trajectories:
         try:
+            inputs = {p: input_stamp(p) for p in (
+                path, _export_part(path, "_track.csv"), _export_part(path, "_contacts.csv"))}
             name, track = track_from_export(path)
+            check_inputs(inputs)
         except (OSError, UnicodeDecodeError, csv.Error, KeyError, TypeError,
                 ValueError) as exc:
             problems.append("{}: {}".format(path, exc))
             continue
         probe_name, _shank = probe_and_shank(name)
         probe = summary.probes.setdefault(probe_name, ProjectProbe(probe_name))
+        probe.inputs.update(inputs)
         probe.exports.append(path)
         if any(t.shank == track.shank for t in probe.tracks):
             probe.problem = "Duplicate shank in {}".format(", ".join(map(str, probe.exports)))
@@ -892,6 +918,8 @@ class Session:
     include: bool = False
     software: str = ""
     selection_source: str = "default"
+    inputs: dict = field(default_factory=dict)
+    reconstruction_digest: str = ""
     before_atlas_exclusion: bool = False
     order: tuple = (0, 0)     # where the window lists it
 
@@ -1022,6 +1050,8 @@ def apply_choice(session, chosen, summaries):
     probe = summary.probes[probe_name]
     session.project, session.probe = project, probe_name
     session.software = summary.software
+    session.inputs = probe.inputs
+    session.reconstruction_digest = ""
     session.tracks, session.warnings = [], []
     if probe.problem or not probe.tracks:
         session.status = NO_TRACK
@@ -1029,6 +1059,9 @@ def apply_choice(session, chosen, summaries):
         session.include = False
         return session
     session.tracks = list(probe.tracks)
+    session.reconstruction_digest = state_digest([
+        ({key: value for key, value in vars(t).items() if key not in ("atlas", "source_atlas")},
+         (t.source_atlas or t.atlas).reference_sha256) for t in session.tracks])
     if summary.exported:
         session.project = probe.exports[0] if probe.exports else project
         session.warnings.append(FROM_EXPORT)
@@ -1311,6 +1344,7 @@ def cohort_payload(cohort, settings=None, atlas_folder=None):
             "probe": session.probe if session.probe is not None else session.line.probe,
             "animal": session.animal, "session": session.session,
             "include": session.before_atlas_exclusion if session.status == DIFFERENT_ATLAS else bool(session.include),
+            "reconstruction_digest": session.reconstruction_digest,
             "selection_source": session.selection_source,
             "project": str(session.project or session.line.project or "") or None,
         })
@@ -1374,6 +1408,7 @@ def saved_choices(data, base=None, roots=None):
         saved[_session_key(line.path, probe)] = {
             "animal": str(item.get("animal") or ""), "session": str(item.get("session") or ""),
             "include": bool(item.get("include", True)),
+            "reconstruction_digest": item.get("reconstruction_digest"),
             "selection_source": item.get("selection_source") if item.get("selection_source")
             in ("default", "manual", "saved") else "saved"}
     return lines, saved
@@ -1391,6 +1426,12 @@ def apply_saved(sessions, saved):
             continue
         session.animal = record["animal"] or session.animal
         session.session = record["session"] or session.session
+        prior = record.get("reconstruction_digest")
+        if prior and session.reconstruction_digest and prior != session.reconstruction_digest:
+            session.warnings.append("reconstruction changed since last review")
+            session.include = False
+            session.selection_source = "manual"
+            continue
         source = record.get("selection_source", "saved")
         if source == "default":
             session.selection_source = "default"

@@ -841,8 +841,12 @@ def write_report(cohort, folder, atlas=None, style=None, title=None, pages=None,
     destination.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=destination.parent, prefix=".dmap-") as temp:
         stage = Path(temp) / "report"
+        for session in cohort.included:
+            C.check_inputs(session.inputs)
         result = _render_report(cohort, stage, atlas, style, title, pages, figure_width_mm)
         files = [destination / path.relative_to(stage) for path in result.files]
+        for session in cohort.included:
+            C.check_inputs(session.inputs)
         stage.rename(destination)
     return ReportResult(destination, destination / result.pdf.name, files,
                         result.included, result.listed, result.notes)
@@ -1050,11 +1054,21 @@ def _render_report(cohort, folder, atlas, style, title, pages, figure_width_mm):
         "sessions": [{
             "listed": str(s.line.path), "animal": s.animal, "session": s.session,
             "project": str(s.project) if s.project else None,
-            "project_size_bytes": _size(s.project), "project_mtime": _mtime(s.project),
+            **_source_record(s),
             "probe": s.probe, "status": s.status, "warnings": s.warnings,
             "included": s in cohort.included, "selection_source": s.selection_source, "detail": s.detail,
             "saved_with": s.software} for s in cohort.sessions],
     }
+    # A separate allowlist avoids leaking paths in error details and labels.
+    share = {k: record[k] for k in ("software", "created_at", "settings", "tracks", "outputs_sha256")}
+    share["atlas_sha256"] = first.reference_sha256
+    share["sessions"] = [
+        {"row": i, "included": s in cohort.included, "status": s.status,
+         "reconstruction_digest": s.reconstruction_digest}
+        for i, s in enumerate(cohort.sessions, 1)]
+    shared_path = folder / "cohort_share.json"
+    shared_path.write_text(json.dumps(share, indent=2), encoding="utf-8")
+    files.append(shared_path)
     json_path = folder / "cohort_report.json"
     json_path.write_text(json.dumps(record, indent=2), encoding="utf-8")
     files.append(json_path)
@@ -1093,16 +1107,14 @@ def contact_rows(cohort, regions):
     return rows
 
 
-def _size(path):
-    try:
-        return os.path.getsize(path) if path else None
-    except OSError:
-        return None
-
-
-def _mtime(path):
-    try:
-        return datetime.fromtimestamp(os.path.getmtime(path), timezone.utc).isoformat(
-            timespec="seconds") if path else None
-    except OSError:
-        return None
+def _source_record(session):
+    stamp = session.inputs.get(session.project)
+    return {
+        "project_size_bytes": stamp[0] if stamp else None,
+        "project_mtime": datetime.fromtimestamp(stamp[1] / 1e9, timezone.utc).isoformat()
+        if stamp else None,
+        "reconstruction_digest": session.reconstruction_digest,
+        "inputs": [{"path": str(path), "size_bytes": value[0] if value else None,
+                    "mtime_ns": value[1] if value else None}
+                   for path, value in session.inputs.items()],
+    }

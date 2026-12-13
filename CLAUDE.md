@@ -59,6 +59,8 @@ or important workflows change.
 
 - cohort_report.write_report stages on the destination filesystem and publishes by directory rename. Use ReportResult.folder for the actual path. CLI --check bypasses the folder cache.
 
+- ProjectProbe.inputs captures read-time stats for projects or trajectory, track and optional contacts. Save reconstruction_digest with each cohort row. Report publication checks included inputs and writes cohort_share.json from an allowlist.
+
 ## Undo (2.9.2, fixed in 2.9.3)
 
 The top Undo button and Ctrl/Cmd+Z (`undo_called`) take back the newest of three

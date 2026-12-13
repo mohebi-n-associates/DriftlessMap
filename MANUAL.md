@@ -2277,7 +2277,8 @@ The report contains these files:
 | `region_summary.csv` | Per-region centreline sessions, animals and length, plus contact-positive sessions and animals |
 | `contact_coverage.csv` | One row per animal and region with included, crossing, contact-positive and evaluable session counts |
 | `coverage.csv` | Every session left out, with its status |
-| `cohort_report.json` | Software version, settings, atlas, and every session's project path, size, date, probe and status |
+| `cohort_report.json` | Private record with paths, read-time sizes and dates, CSV companions, reconstruction digests and status |
+| `cohort_share.json` | Path-free manifest with row numbers, digests, settings and output checksums. Other files can contain names and paths. Review them before sharing. |
 
 Coordinates are in millimetres from the atlas's Bregma (ML right +, AP
 anterior +, DV dorsal +), as each probe's reconstruction records them. The
@@ -2302,6 +2303,7 @@ the atlas folder. The projects are read again when it is opened, so their
 latest saved state is used. Reload and reopen retain the chosen project and
 probe. When two projects have the same probe name, choose by path. If the
 chosen project disappears, review the row before including a replacement.
+A changed reconstruction starts unticked for review. If an included input changes during review, reload before generating a report.
 Only ticks you changed are put back; a session
 you never ticked or unticked gets its tick from its current state, so one
 left out as out of date and mapped again since is included.
