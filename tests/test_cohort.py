@@ -294,6 +294,20 @@ class TestSessions(unittest.TestCase):
         self.assertEqual(session.probe, "B")
         self.assertEqual(session.project.name, "IM-4_left.dmap")
 
+    def test_remapped_shank_always_wins(self):
+        ledger = MappingLedger()
+        section = new_identifier()
+        points = {"points": np.array([[1.0, 2.0], [3.0, 4.0]])}
+        record = ledger.record(section, "probe", points, "f" * 64, "reviewed", "t", probe="p")
+        old = derivation([record])
+        ledger.record(section, "probe", points, "e" * 64, "reviewed", "t", probe="p")
+        for entries in [[[], old], [old, []]]:
+            path = write_project(self.root / "s.dmap",
+                                 {"p shank 1": merged_probe(0.2, 1.8),
+                                  "p shank 2": merged_probe(0.3, 1.8)},
+                                 ledger=ledger, section_id=section, derivations=entries)
+            self.assertFalse(self.resolve(path).include)
+
     def test_mapping_status(self):
         ledger = MappingLedger()
         open_section, other = new_identifier(), new_identifier()
@@ -313,8 +327,14 @@ class TestSessions(unittest.TestCase):
         data["sections"] = stored
         save_driftlessmap_file(str(path), data, "project")
         a = self.resolve(path, "probeA")
-        self.assertEqual(a.warnings, [])
+        self.assertEqual(a.warnings, [C.NOT_VERIFIED])
         self.assertTrue(a.include)
+        data["active_registration"] = "f" * 64
+        save_driftlessmap_file(str(path), data, "project")
+        self.assertEqual(self.resolve(path, "probeA").warnings, [])
+        data["active_registration"] = "b" * 64
+        save_driftlessmap_file(str(path), data, "project")
+        self.assertFalse(self.resolve(path, "probeA").include)
         b = self.resolve(path, "probeB")
         self.assertTrue(any(w.startswith(C.OUT_OF_DATE) for w in b.warnings))
         self.assertIn(C.NOT_REVIEWED, b.warnings)

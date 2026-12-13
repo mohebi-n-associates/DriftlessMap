@@ -301,8 +301,9 @@ universal undo for view, registration, file or display settings.
   offset and Bregma um (`contacts.csv`, `contact_rows`); unit placement is
   left to the user's channel map (unit tables give sorter depths, not sites).
   `_mapping_status` follows
-  `derivation_status` from saved records only: the open section's current
-  registration needs the engine, so it is not re-checked (documented).
+  `derivation_status` from saved records only: the optional active_registration
+  fingerprint is written at save time. Missing means UNVERIFIED for active mappings.
+  MAPPING_PRIORITY ranks stale shanks above missing history.
   `check_atlases(verify=)` groups by reference checksum; `cohort_report.
   verify_atlas` uses `provenance.verify_reference` once per reference.
   `Track` keeps the reconstruction's `bregma_um` (ML right, AP anterior, DV

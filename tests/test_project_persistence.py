@@ -944,6 +944,7 @@ class ProjectPersistenceIntegrationTests(unittest.TestCase):
             payload, error = load_driftlessmap_file(project, "project")
             self.assertIsNone(error)
             self.assertTrue(payload["portable"])
+            self.assertEqual(payload["active_registration"], window.current_registration_fingerprint())
             source.unlink()
 
             restored = self.create_window()

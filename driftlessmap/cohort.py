@@ -44,7 +44,7 @@ PROJECT_SUFFIXES = (".dmap", ".herbs")
 # Fields of a project a cohort reads.
 PROJECT_FIELDS = ("object_data", "mapping_records", "section_id", "sections",
                   "software", "saved_at", "project_schema_version",
-                  "atlas_provenance", "registration_review")
+                  "atlas_provenance", "registration_review", "active_registration")
 # Folder names that only group a session's files (not animal names).
 HISTOLOGY_FOLDERS = ("analizedHistology", "analyzedHistology", "anatomy",
                      "histology", "driftlessmap")
@@ -640,13 +640,11 @@ class ProjectSummary:
         return list(self.probes)
 
 
-def _mapping_status(entries, ledger, section_id, stored):
-    """The mapping status of a built object, from the saved records alone.
+MAPPING_PRIORITY = ("", UNVERIFIED, NOT_RECORDED, REMAPPED, REGISTRATION_CHANGED)
 
-    As ``mapping_records.derivation_status``, except that the open section's
-    current registration is not known without the engine: its records count
-    as current (the review state they were mapped from is reported apart).
-    """
+
+def _mapping_status(entries, ledger, section_id, stored, active=None):
+    """Compare each mapped unit with the fingerprint saved for its section."""
     if not entries:
         return NOT_RECORDED
     found = set()
@@ -658,9 +656,11 @@ def _mapping_status(entries, ledger, section_id, stored):
         if record.revision != revision:
             found.add(REMAPPED)
             continue
-        if record.section_id == section_id:
+        if record.section_id == section_id and not (
+                isinstance(active, str) and re.fullmatch("[0-9a-f]{64}", active)):
+            found.add(UNVERIFIED)
             continue
-        status = record.status(section_id, None, stored)
+        status = record.status(section_id, active, stored)
         if status == REGISTRATION_CHANGED:
             return REGISTRATION_CHANGED
         if status != OTHER_SECTION:
@@ -725,9 +725,9 @@ def read_project(path):
         probe_name, _shank = probe_and_shank(name)
         probe = summary.probes.setdefault(probe_name, ProjectProbe(probe_name))
         entries = valid_derivation(derivation)
-        status = _mapping_status(entries, ledger, section_id, stored)
-        if status and (not probe.status or status == REGISTRATION_CHANGED):
-            probe.status = status
+        status = _mapping_status(entries, ledger, section_id, stored,
+                                 data.get("active_registration"))
+        probe.status = max(probe.status, status, key=MAPPING_PRIORITY.index)
         for state in _reviews(entries, ledger):
             if state != "reviewed" or not probe.review:
                 probe.review = state

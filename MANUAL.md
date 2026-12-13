@@ -2235,8 +2235,9 @@ status and track length. Untick a session to leave it out.
 | from exported CSVs (no project) | Read from the probe's exported CSVs: mapping and review cannot be checked, its atlas only by voxel size and Bregma. Double-clicking it opens its folder |
 | file missing, no project found, cannot be read, no built probe, choose a probe, probe not in project, no track data, different atlas | The session cannot be used; the tooltip says why. Probes built before reconstruction data was recorded must be built again |
 
-Whether the open section's own registration changed after a probe was built
-needs the project open; the cohort reports what the project file records.
+New saves record the active registration fingerprint. Older projects without
+it show “not verified” for mappings from that section. Any remapped shank
+or changed registration makes the probe out of date.
 Double-click a row's project to open it in a new window, fix it, save it, then
 **Reload**.
 
