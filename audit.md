@@ -10,7 +10,7 @@ The strongest existing evidence is the 57-session trial in [release_validation.m
 
 The findings below describe the original 2.10.0 review. The implementation
 plan at the end and this table track the work on `codex/launch-readiness`.
-The published version is unchanged.
+The findings and implementation work preceded the 2.11.0 version bump.
 
 | Finding | Local changes | Evidence |
 | --- | --- | --- |
@@ -106,7 +106,7 @@ The two available DriftlessMap environments lacked Matplotlib. No dependencies w
 
 ## Implementation plan for the next release
 
-Work on a local branch, with regression coverage and one commit per independent fix. Keep 2.10.0 as the published version until release approval.
+Work on a local branch, with regression coverage and one commit per independent fix. The original audit and implementation used version 2.10.0.
 
 | Order | Deliverable | Acceptance |
 | --- | --- | --- |

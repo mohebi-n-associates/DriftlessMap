@@ -50,7 +50,7 @@ acknowledgements are in [THANKS.txt](THANKS.txt).
 
 ## DriftlessMap 2.0
 
-**2.10.0** is the current published release. It opens the
+**2.11.0** is the current published release. It opens the
 redesigned step-by-step interface by default (Project, Section, Match, Register,
 Annotate, Results); the classic interface is still available with
 `driftlessmap --classic` or from Help > Open the classic interface. See
@@ -82,7 +82,7 @@ Use the synthetic example below if it reproduces the issue.
 
 ## Verify an installation
 
-The following check is available in the development build after 2.10.0.
+The following check is available from version 2.11.0.
 Run it with a new directory name from the installed command line.
 For a desktop build use the path to the executable in place of `driftlessmap`.
 
@@ -102,23 +102,23 @@ data in this example.
 ## Installation
 
 DriftlessMap is available as a desktop application for end users and as a
-Python package for developers. The current release is 2.10.0.
+Python package for developers. The current release is 2.11.0.
 
 ### Mode 1: desktop application for end users
 
 No Python or Conda installation is required. Download the asset for your
 computer from [GitHub Releases](https://github.com/mohebi-n-associates/DriftlessMap/releases).
-From the [2.10.0 release](https://github.com/mohebi-n-associates/DriftlessMap/releases/tag/v2.10.0):
+From the [2.11.0 release](https://github.com/mohebi-n-associates/DriftlessMap/releases/tag/v2.11.0):
 
-- **Windows 64-bit:** download `DriftlessMap-2.10.0-Windows-x64.zip`, extract
+- **Windows 64-bit:** download `DriftlessMap-2.11.0-Windows-x64.zip`, extract
   the complete folder, and double-click `DriftlessMap.exe`. Do not move the
   executable out of its extracted folder.
-- **macOS (Apple Silicon):** download `DriftlessMap-2.10.0-macOS-arm64.dmg`,
+- **macOS (Apple Silicon):** download `DriftlessMap-2.11.0-macOS-arm64.dmg`,
   open it, and drag `DriftlessMap.app` to Applications. The application bundle
   includes the DriftlessMap icon and all Python dependencies. Intel Macs are
   not covered by the desktop build; use the Conda/pip installation below.
 
-The 2.10.0 desktop builds are documented as unsigned. If Windows SmartScreen or macOS
+See the signing records attached to the release for each desktop build. If Windows SmartScreen or macOS
 Gatekeeper displays a warning, verify that the file came from the official
 release page before bypassing the warning. For builds with a `SHA256SUMS` file, compare the download with
 the published checksum and review the accompanying signing record.

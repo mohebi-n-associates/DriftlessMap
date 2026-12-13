@@ -1,6 +1,6 @@
 # DriftlessMap User Manual
 
-This manual applies to **DriftlessMap 2.10.0**. Section 2 explains how to
+This manual applies to **DriftlessMap 2.11.0**. Section 2 explains how to
 install it.
 
 DriftlessMap - Histological E-data Registration in Brain Space - is a desktop

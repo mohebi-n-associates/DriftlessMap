@@ -1,4 +1,4 @@
-## Unreleased
+## 2.11.0 — 12 December 2026
 
 ### Project and cohort saves
 
