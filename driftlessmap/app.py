@@ -9322,7 +9322,8 @@ class DriftlessMap(ProjectSessionMixin, ImplantEngineMixin, ProbePlanEngineMixin
                 portable_sources = dict(portable_sources or {}, sections=packed_sections)
 
             project_data = self.project_payload()
-            project_data.update(saved_at=saved_at, created_at=self.project_created_at,
+            project_data.update(active_registration=self.current_registration_fingerprint(),
+                                saved_at=saved_at, created_at=self.project_created_at,
                                 atlas_provenance=atlas_provenance,
                                 histology_provenance=histology_provenance,
                                 portable_sources=portable_sources, portable=bool(portable_sources),
