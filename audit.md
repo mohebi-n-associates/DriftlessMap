@@ -6,6 +6,29 @@
 
 The strongest existing evidence is the 57-session trial in [release_validation.md](release_validation.md#2100-cohorts). For 46 sessions with both sources, project and CSV coordinates agreed within 1e-9 µm. An independent recount matched 144 animal-region pairs. The main risks below concern which data enter a report, what survives a save, and what happens when an operation fails. A correct calculation can still produce a misleading report in those cases.
 
+## Implementation status as of 12 December 2026
+
+The findings below describe the original 2.10.0 review. The implementation
+plan at the end and this table track the work on `codex/launch-readiness`.
+The published version is unchanged.
+
+| Finding | Local changes | Evidence |
+| --- | --- | --- |
+| 1. Preserve original projects | First save of a protected file requires a separate destination. Copy operations also reject the open file. | Offline two-section portable and older-schema saves, cancellation and reopen tests |
+| 2. Failed saves | Archive failures propagate. Closing and replacing check for unsaved changes. | Simulated disk error followed by retry, close cancellation and discard |
+| 3. Selection identity | Same-name projects require explicit selection. Saved paths, labels and manual ticks survive reload. A cancelled reload restores the previous table. | Reorder, missing source, cross-platform path, same-name rows and GUI reload tests |
+| 4. Incomplete or stale results | CSV errors are surfaced. Active fingerprints and severity across shanks determine freshness. | Damaged CSV, duplicate shank, changed registration and reversed-order tests |
+| 5. Bulk exports | An export manifest identifies copies. Older named layouts are recognized. | Named, renamed and generic folder tests plus export integration checks |
+| 6. Atlas replacement | Session checks and volume loading are staged together. Shared volumes require a matching load signature. | Read failure and mismatched atlas leave the original cohort and annotation in place |
+| Report integrity | Separate runs, output hashes, source-change checks and a path-free manifest | Rerun, interrupted write, changed contacts and private-path tests |
+| Release preparation | Tag-based candidate builds, installed-product checks, promotion of checked files, example project and migration comparison | See the [validation record](release_validation.md#local-launch-rehearsal-12-december-2026) |
+
+**Local checks.** The complete rerun passed 668 tests and skipped two real-section tests without their sample inputs. Six focused tests also passed after the constant-channel display fix.
+
+**Remaining decision.** Review the exact versioned artifacts, real-data
+comparisons and usability evidence before broader distribution. The local
+builds exercise a development snapshot. They are unsuitable for publication.
+
 ## Fix before wider launch
 
 ### 1. Protect legacy originals and packed sources on ordinary Save
