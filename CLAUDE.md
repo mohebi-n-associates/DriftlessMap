@@ -707,6 +707,8 @@ universal undo for view, registration, file or display settings.
   tag or manual dispatch, builds the Python distributions and native desktop
   packages (macos-15 and windows-latest), then checks the installed wheel,
   extracted ZIP and mounted DMG with packaging/check_candidate.py.
+  Manual branch runs can select diagnose_macos for an unsigned diagnostic
+  without candidate artifacts. Tag runs always use the full test matrix.
   Promotion requires the matching tag, commit and checksums. See
   release_validation.md before publishing. Only release.yml attaches assets.
 - `MANUAL.md`, `WhatsNew.md`, `UpdateLog.md`: user behavior and release history.
