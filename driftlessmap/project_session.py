@@ -13,7 +13,7 @@ import numpy as np
 import pyqtgraph.opengl as gl
 
 from .mapping_records import new_identifier
-from .project_io import PROJECT_SCHEMA_VERSION
+from .project_io import PROJECT_SCHEMA_VERSION, protected_project_reason
 from .persistence import save_driftlessmap_file
 from .version import __version__
 
@@ -52,7 +52,7 @@ class ProjectSnapshot:
         self.sources = {"volume": volume, "image_reader": engine.image_view.image_file,
                         "volume_img": engine.image_view.volume_img}
         self.metadata = {name: snapshot_metadata(getattr(engine, name)) for name in (
-            "current_project_path", "current_img_path", "current_img_name", "save_path",
+            "current_project_path", "protected_project", "current_img_path", "current_img_name", "save_path",
             "volume_atlas_path", "slice_atlas_path", "volume_atlas_axis_info",
             "_loaded_atlas_signatures", "_loaded_histology_signature",
             "_temporary_histology_source", "editing_units", "action_list", "action_id",
@@ -293,6 +293,7 @@ class ProjectSessionMixin:
             self._clear_project_objects()
             if project_path is not None:
                 self.current_project_path = project_path
+                self.protected_project = protected_project_reason(project_path, p_dict)
             self._restore_project_payload(p_dict, runtime=runtime)
         except Exception as exc:
             try:

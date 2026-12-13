@@ -951,8 +951,23 @@ class ProjectPersistenceIntegrationTests(unittest.TestCase):
             self.assertEqual(prepared["_histology_load_mode"], "source")
             self.assertTrue(Path(prepared["img_path"]).is_file())
             restored.current_project_path = str(project)
-            restored.load_project(prepared)
+            self.assertTrue(restored.load_project(prepared, project_path=str(project)))
             self.assertEqual(restored.image_view.current_img.shape, (6, 7, 3))
+            before = project.read_bytes()
+            working = root / "working.dmap"
+            with patch.object(QFileDialog, "getSaveFileName", side_effect=[
+                    ("", ""), (str(project), ""), (str(working), "")]):
+                self.assertFalse(restored.save_project_called(path=str(project)))
+                self.assertFalse(restored.save_project_called(path=str(project)))
+                self.assertTrue(restored.save_project_called(path=str(project)))
+            self.assertEqual(project.read_bytes(), before)
+            self.assertEqual(restored.current_project_path, str(working))
+            self.assertFalse(restored.protected_project)
+
+    def test_protected_imports(self):
+        from driftlessmap.project_io import protected_project_reason
+        for path, schema in [("x.herbs", 4), ("x.pkl", 4), ("x.dmap", 3)]:
+            self.assertTrue(protected_project_reason(path, {"project_schema_version": schema}))
 
     def _window_with_one_object(self, root):
         source = root / "histology.png"

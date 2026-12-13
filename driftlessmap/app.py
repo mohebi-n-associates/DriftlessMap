@@ -198,6 +198,7 @@ from .landmarks import LANDMARK_FIELDS, LandmarkModel, fit_frame, triangulation_
 from .project_io import (
     CELL_COUNT_SLOTS,
     PROJECT_SCHEMA_VERSION,
+    same_destination,
     clean_interface_state,
     default_working_atlas_data,
     default_working_img_data,
@@ -242,6 +243,7 @@ class DriftlessMap(ProjectSessionMixin, ImplantEngineMixin, ProbePlanEngineMixin
         self.home_path = str(os.path.expanduser("~"))
         self.save_path = self.home_path
         self.current_project_path = None
+        self.protected_project = ""
         self.project_created_at = None
         # Where the user left off in the interface, saved with the project
         # (``project_io.clean_interface_state``). An interface may set
@@ -9218,18 +9220,30 @@ class DriftlessMap(ProjectSessionMixin, ImplantEngineMixin, ProbePlanEngineMixin
             self.print_message("No project can be saved.", self.reminder_color)
             return False
         self.sync_sections()
+        original = self.current_project_path
+        protected = self.protected_project if original else ""
+        suggested = original or self.save_path
+        title = "Save Project"
+        if protected:
+            if path and same_destination(path, original):
+                path = None
+            suggested = os.path.splitext(original)[0] + " - working.dmap"
+            title = "Keep the {} and save a new {} copy".format(
+                protected, "portable" if portable else "linked")
         if path is not None:
             file_name = (path, "")
         else:
             file_name = file_dialogs.get_save_file_name(
-                self,
-                "Save Project",
-                # Start where the open project is (Save As), else the image's folder.
-                self.current_project_path or self.save_path,
+                self, title, suggested,
                 "DriftlessMap Project (*.dmap)",
             )
         if file_name[0] != "":
             project_path = file_name[0]
+            if protected and (same_destination(project_path, original)
+                              or not project_path.lower().endswith(".dmap")):
+                self.print_message("Choose a different .dmap file to preserve the {}.".format(
+                    protected), self.error_message_color)
+                return False
             # Hash large inputs off the GUI thread; the provenance helpers
             # below then reuse the cached fingerprints.
             run_in_background(
@@ -9336,6 +9350,7 @@ class DriftlessMap(ProjectSessionMixin, ImplantEngineMixin, ProbePlanEngineMixin
                 return True
             self.sections_saved(section_states)
             self.current_project_path = project_path
+            self.protected_project = "portable project" if portable_sources else ""
             self.atlas_provenance = atlas_provenance
             self.histology_provenance = histology_provenance
             self.print_message(("Project saved successfully. " + outcome).strip(),

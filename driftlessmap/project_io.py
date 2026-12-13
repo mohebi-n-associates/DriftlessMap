@@ -19,6 +19,24 @@ CELL_COUNT_SLOTS = MAX_CHANNELS + 1
 PROJECT_SCHEMA_VERSION = 4
 
 
+def protected_project_reason(path, payload):
+    """Opening a document must not silently convert the original on Save."""
+    if not str(path).lower().endswith(".dmap"):
+        return "legacy project"
+    if payload.get("portable_sources") or payload.get("portable"):
+        return "portable project"
+    if int(payload.get("project_schema_version", 1)) < PROJECT_SCHEMA_VERSION:
+        return "older project"
+    return ""
+
+
+def same_destination(first, second):
+    try:
+        return os.path.samefile(first, second)
+    except OSError:
+        return os.path.normcase(os.path.realpath(first)) == os.path.normcase(os.path.realpath(second))
+
+
 def prefingerprint_inputs(atlas_path, histology_path):
     """Warm the provenance checksum cache for the inputs a save will link."""
     for path, describe in (
