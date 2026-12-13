@@ -1329,8 +1329,9 @@ SETTINGS = {"colour_by": ("animal", "session"), "merge_layers": (True, False),
             "projections": (True, False), "figure_width": (None, 85, 180)}
 
 
-def _session_key(path, probe):
-    return (os.path.normcase(os.path.normpath(str(path))), probe)
+def _session_key(path, probe, project=None):
+    return (os.path.normcase(os.path.normpath(str(path))), probe,
+            os.path.normcase(os.path.normpath(str(project))) if project else None)
 
 
 def cohort_payload(cohort, settings=None, atlas_folder=None):
@@ -1405,7 +1406,7 @@ def saved_choices(data, base=None, roots=None):
                 chosen = locate(project, base, roots)
         line = ListLine(item["path"], listed, probe, number, chosen)
         lines.append(line)
-        saved[_session_key(line.path, probe)] = {
+        saved[_session_key(line.path, probe, line.project)] = {
             "animal": str(item.get("animal") or ""), "session": str(item.get("session") or ""),
             "include": bool(item.get("include", True)),
             "reconstruction_digest": item.get("reconstruction_digest"),
@@ -1421,7 +1422,7 @@ def apply_saved(sessions, saved):
     back: the session keeps the default worked out now, so a session mapped
     again since the cohort was saved is no longer left out."""
     for session in sessions:
-        record = saved.get(_session_key(session.line.path, session.line.probe))
+        record = saved.get(_session_key(session.line.path, session.line.probe, session.line.project))
         if record is None:
             continue
         session.animal = record["animal"] or session.animal
