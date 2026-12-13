@@ -27,9 +27,9 @@ or important workflows change.
   (29 October 2026) followed the 2.0.0aN previews and 2.0.0rc1-rc16. The owner released it with the
   `release_validation.md` gates still pending (recorded there as waived); keep
   recording evidence for them. Later fixes become 2.0.N, features 2.N.0.
-  Never give V2 work 1.x numbers. A published GitHub release runs `release.yml` (PyPI, trusted
-  publishing) and `desktop-builds.yml` (Windows ZIP and macOS DMG attached to
-  the release).
+  Never give V2 work 1.x numbers. A version tag starts the release candidate workflow.
+  Publish the GitHub release only after checking the matching candidate.
+  release.yml promotes those bytes to GitHub and PyPI (trusted publishing).
 - Desktop application for histology registration, atlas mapping, probe
   reconstruction, anatomical annotation, and data export.
 - Python package: `driftlessmap`; GUI: PyQt6 + pyqtgraph/OpenGL.
@@ -694,14 +694,13 @@ universal undo for view, registration, file or display settings.
   ICNS application artwork.
 - `packaging/DriftlessMap.spec` and `packaging/build_*`: native PyInstaller
   application bundles and release artifacts for Windows and macOS.
-- `.github/workflows/ci.yml`: the single test and lint workflow; release and
-  desktop-build workflows call it and build only after it passes. Actions are
-  pinned to commit SHAs (Dependabot proposes updates).
-- `.github/workflows/desktop-builds.yml`: builds both native desktop artifacts
-  with `packaging/constraints-desktop.txt`, signs them when signing secrets are
-  configured, and attaches them to published GitHub releases from a separate
-  write-permitted job (macOS on `macos-15`; a manual run given `release_tag`
-  attaches to that existing release).
+- `.github/workflows/ci.yml` runs the test matrix and static checks. Pinned
+  actions are tracked by Dependabot. `desktop-builds.yml` calls CI on a v*
+  tag or manual dispatch, builds the Python distributions and native desktop
+  packages (macos-15 and windows-latest), then checks the installed wheel,
+  extracted ZIP and mounted DMG with packaging/check_candidate.py.
+  Promotion requires the matching tag, commit and checksums. See
+  release_validation.md before publishing. Only release.yml attaches assets.
 - `MANUAL.md`, `WhatsNew.md`, `UpdateLog.md`: user behavior and release history.
 - `tests/`: unittest-compatible test suite; CI also invokes it through pytest.
 

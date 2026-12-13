@@ -22,6 +22,8 @@
 
 - Run driftlessmap --check-install NEW_DIRECTORY to check startup, embedded image recovery and PDF rendering. The example project and expected orientation remain available for inspection.
 
+- Release candidates now check both interfaces from the installed wheel, Windows ZIP and macOS disk image. Publication reuses the checked files and includes SHA-256 checksums and signing information.
+
 ## 2.10.0 — 1 December 2026
 
 - New: cohorts. Gather the built probes of many projects (one per recording

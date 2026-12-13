@@ -6,6 +6,34 @@ Windows and macOS builds), after release candidates 2.0.0rc1 (published) to
 applies to it as well. Passing automated tests does not satisfy the native-installation or
 user-evaluation gates.
 
+## Candidate and promotion procedure
+
+1. Confirm that the reviewed commit, version metadata, citation, release notes
+   and expected filenames agree. A manual **Build release candidates** run
+   on a branch is a rehearsal only. Push the approved version tag
+   (v followed by the package version) to build a promotable candidate.
+   For a manual rebuild select that tag as the workflow ref.
+2. Inspect the successful candidate artifact for that commit. Read
+   `revision.txt`, `windows-signing.txt` and `macos-signing.txt`. Verify
+   `SHA256SUMS` against the downloaded files. Keep a copy of the run ID,
+   checksums, reviewer and clean-machine results. A new build invalidates
+   earlier artifact sign-off. Check the latest successful tag run again
+   before publishing. Avoid concurrent rebuilds.
+3. Complete the platform and scientific checks below. State any remaining
+   limitations and signing status in the release notes. Publish the GitHub
+   release for the existing tag only after review. The published event
+   selects a successful candidate on that tag and commit, checks its revision,
+   filenames and checksums, attaches the assets, then publishes the same
+   wheel and source archive via the PyPI environment. Missing or expired
+   artifacts require a new reviewed tag run. No fallback rebuild occurs.
+4. Verify downloads and installed version on both channels. If attachment
+   succeeds but PyPI fails, retry only the failed job after inspecting the
+   published version. Never overwrite an existing release asset or retarget
+   an existing tag. For a regression, flag the release, point people to the
+   last verified downloads, consider yanking the affected package version,
+   preserve originals and publish a corrected patch. Use pre-upgrade copies
+   with the previous version.
+
 ## Gates waived for 2.0.0
 
 On 29 October 2026 the project owner chose to release 2.0.0 while every gate in

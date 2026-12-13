@@ -1,47 +1,64 @@
-name: Publish to PyPI
+name: Promote tested release candidate
 
 on:
   release:
     types: [published]
 
 permissions:
+  actions: read
   contents: read
 
 jobs:
-  tests:
-    uses: ./.github/workflows/ci.yml
-
-  build:
-    name: Build distribution
-    needs: tests
+  verify:
     runs-on: ubuntu-latest
-
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      - name: Locate the successful candidate for this release tag and commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+[.][0-9]+[.][0-9]+([a-z]+[0-9]+)?$ ]]
+          run_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/desktop-builds.yml/runs?head_sha=$GITHUB_SHA&status=success&per_page=100" |
+            jq -er --arg tag "$TAG" --arg repo "$GITHUB_REPOSITORY" '
+              [.workflow_runs[] | select(.head_branch == $tag and .head_repository.full_name == $repo
+               and (.event == "push" or .event == "workflow_dispatch"))][0].id')
+          gh run download "$run_id" --repo "$GITHUB_REPOSITORY" -n "candidate-$GITHUB_SHA" -D candidate
+          cd candidate
+          printf '%s\n' "refs/tags/$TAG" "$GITHUB_SHA" | cmp - revision.txt
+          version="${TAG#v}"
+          test -s "DriftlessMap-$version-Windows-x64.zip"
+          test -s "DriftlessMap-$version-macOS-arm64.dmg"
+          test -s "driftlessmap-$version-py3-none-any.whl"
+          test -s "driftlessmap-$version.tar.gz"
+          sha256sum *.zip *.dmg *.whl *.tar.gz *.txt | cmp - SHA256SUMS
+          cat *-signing.txt SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          python-version: "3.13"
-
-      - name: Install build tools
-        run: python -m pip install --upgrade build twine
-
-      - name: Build source and wheel distributions
-        run: python -m build
-
-      - name: Validate distributions
-        run: python -m twine check --strict dist/*
-
-      - name: Store distributions
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: python-package-distributions
-          path: dist/
+          name: verified
+          path: candidate/
           if-no-files-found: error
+
+  attach:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: verified
+          path: candidate/
+      - name: Attach verified assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" candidate/* --repo "$GITHUB_REPOSITORY"
 
   publish:
     name: Publish distribution
-    needs: build
+    needs: attach
     runs-on: ubuntu-latest
 
     environment:
@@ -49,14 +66,16 @@ jobs:
       url: https://pypi.org/p/driftlessmap
 
     permissions:
+      actions: read
       id-token: write
 
     steps:
       - name: Download distributions
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: python-package-distributions
-          path: dist/
+          name: verified
+          path: candidate/
+      - run: mkdir dist && cp candidate/*.whl candidate/*.tar.gz dist/
 
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
