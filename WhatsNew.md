@@ -4,6 +4,8 @@
 
 - A failed cohort save now shows the write error and leaves the previous file selection intact.
 
+- The cohort window asks before discarding unsaved edits on close or replacement.
+
 ## 2.10.0 — 1 December 2026
 
 - New: cohorts. Gather the built probes of many projects (one per recording

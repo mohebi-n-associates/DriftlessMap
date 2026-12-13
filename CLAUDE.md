@@ -47,6 +47,8 @@ or important workflows change.
 
 - cohort.save_cohort raises OSError when the archive writer returns failure.
 
+- CohortWindow compares cohort_payload with its saved baseline before replacing a cohort.
+
 ## Undo (2.9.2, fixed in 2.9.3)
 
 The top Undo button and Ctrl/Cmd+Z (`undo_called`) take back the newest of three

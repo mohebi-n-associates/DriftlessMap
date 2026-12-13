@@ -172,6 +172,7 @@ class CohortWindow(QMainWindow):
         self.view3d = None
         self._filling = False
         self._build()
+        self._saved_state = self._state()
         self.setStyleSheet(stylesheet(theme))
         self.resize(1500, 900)
 
@@ -323,17 +324,43 @@ class CohortWindow(QMainWindow):
             self.setWindowTitle("Cohort: {}".format(Path(path).stem))
         self.start_loading(lines)
 
+    def _settings(self):
+        return {"colour_by": self.style.colour_by,
+                "merge_layers": self.merge_layers.isChecked(),
+                "projections": self.show_projections.isChecked(),
+                "figure_width": self.figure_width.currentData()}
+
+    def _state(self):
+        return C.cohort_payload(self.cohort, self._settings(), self.atlas_folder)
+
+    def _can_replace(self):
+        if self.thread is not None:
+            self.stop_loading()
+            set_status(self.report_status, "Stopping. Try again when loading finishes.", "warn")
+            return False
+        if self._saved_state == self._state():
+            return True
+        buttons = QMessageBox.StandardButton
+        answer = QMessageBox.question(
+            self, "Unsaved cohort", "Save changes to this cohort?",
+            buttons.Save | buttons.Discard | buttons.Cancel, buttons.Save)
+        return answer == buttons.Discard or (answer == buttons.Save and self.save_cohort_file())
+
     def open_cohort_file(self, path=None):
         if not path:
             path, _filter = file_dialogs.get_open_file_name(
                 self, "Open a cohort", "", "DriftlessMap cohort (*{})".format(C.COHORT_SUFFIX))
         if not path:
             return
+        if not self._can_replace():
+            return
         try:
             lines, saved, settings, atlas_folder = C.read_cohort_file(path)
         except ValueError as exc:
             QMessageBox.warning(self, "Cohort", "The cohort could not be opened: {}".format(exc))
             return
+        self.cache.clear()
+        self.atlas = self.atlas_folder = self.brain3d = None
         self.cohort = C.Cohort(source=Path(path))
         self.table.setRowCount(0)
         self.cohort_path = Path(path)
@@ -344,11 +371,17 @@ class CohortWindow(QMainWindow):
         self.figure_width.setCurrentIndex(max(0, self.figure_width.findData(
             settings["figure_width"])))
         self._saved, self._saved_atlas = saved, atlas_folder
-        self.start_loading(lines)
+        if lines:
+            self.start_loading(lines)
+        else:
+            self._saved = self._saved_atlas = None
+            self._saved_state = self._state()
+            self.refresh_table()
+            self.reset_views()
 
     def save_cohort_file(self):
-        if not self.cohort.sessions:
-            set_status(self.report_status, "Add sessions before saving a cohort.", "warn")
+        if self.thread is not None:
+            set_status(self.report_status, "Wait until loading finishes before saving.", "warn")
             return
         start = str(getattr(self, "cohort_path", "") or (
             self.cohort.source.with_suffix(C.COHORT_SUFFIX) if self.cohort.source else ""))
@@ -358,10 +391,7 @@ class CohortWindow(QMainWindow):
             return
         if not path.lower().endswith(C.COHORT_SUFFIX):
             path += C.COHORT_SUFFIX
-        settings = {"colour_by": self.style.colour_by,
-                    "merge_layers": self.merge_layers.isChecked(),
-                    "projections": self.show_projections.isChecked(),
-                    "figure_width": self.figure_width.currentData()}
+        settings = self._settings()
         try:
             C.save_cohort(path, self.cohort, settings, self.atlas_folder)
         except (OSError, ValueError, TypeError) as exc:
@@ -369,7 +399,10 @@ class CohortWindow(QMainWindow):
             return
         self.cohort_path = Path(path)
         self.setWindowTitle("Cohort: {}".format(Path(path).stem))
+        self._saved_state = self._state()
         set_status(self.report_status, "Cohort saved: {}".format(Path(path).name), "good")
+
+        return True
 
     _saved, _saved_atlas = None, None
 
@@ -417,7 +450,8 @@ class CohortWindow(QMainWindow):
         self.progress.setVisible(False)
         self.stop_button.setVisible(False)
         self.cohort.sessions.sort(key=lambda s: s.order)
-        if self._saved:
+        opening = self._saved is not None
+        if opening:
             C.apply_saved(self.cohort.sessions, self._saved)
             self._saved = None
         saved_atlas, self._saved_atlas = self._saved_atlas, None
@@ -429,6 +463,9 @@ class CohortWindow(QMainWindow):
             self.check_atlas()
         self.refresh_table()
         self.reset_views()
+
+        if opening:
+            self._saved_state = self._state()
 
     def reload(self):
         if self.thread is not None or not self.cohort.sessions:
@@ -454,10 +491,9 @@ class CohortWindow(QMainWindow):
         self.reset_views()
 
     def closeEvent(self, event):
-        self.stop_loading()
-        if self.thread is not None:
-            self.thread.quit()
-            self.thread.wait()
+        if not self._can_replace():
+            event.ignore()
+            return
         if self.shell is not None and self in getattr(self.shell, "cohort_windows", []):
             self.shell.cohort_windows.remove(self)
         super().closeEvent(event)
