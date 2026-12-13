@@ -46,7 +46,8 @@ or important workflows change.
 ## Unreleased launch changes
 
 - `ProjectSnapshot` retains `protected_project`. `protected_project_reason`
-  routes imported, older and portable saves to a separate .dmap.
+  routes imported, older and portable saves to a separate .dmap. Any
+  `as_copy` save must target a different file, including hard links.
 - `save_cohort` raises OSError on archive failure. `CohortWindow` compares
   `cohort_payload` with its saved baseline before replacing a cohort.
   `saved_choices` resolves `ListLine.project` on reload and reopen.

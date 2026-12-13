@@ -9224,10 +9224,13 @@ class DriftlessMap(ProjectSessionMixin, ImplantEngineMixin, ProbePlanEngineMixin
         protected = self.protected_project if original else ""
         suggested = original or self.save_path
         title = "Save Project"
+        if as_copy and original:
+            protected = protected or "open project"
         if protected:
-            if path and same_destination(path, original):
+            if not as_copy and path and same_destination(path, original):
                 path = None
-            suggested = os.path.splitext(original)[0] + " - working.dmap"
+            suggested = os.path.splitext(original)[0] + (
+                " - portable.dmap" if portable else " - working.dmap")
             title = "Keep the {} and save a new {} copy".format(
                 protected, "portable" if portable else "linked")
         if path is not None:
@@ -9240,7 +9243,7 @@ class DriftlessMap(ProjectSessionMixin, ImplantEngineMixin, ProbePlanEngineMixin
         if file_name[0] != "":
             project_path = file_name[0]
             if protected and (same_destination(project_path, original)
-                              or not project_path.lower().endswith(".dmap")):
+                              or not str(project_path).lower().endswith(".dmap")):
                 self.print_message("Choose a different .dmap file to preserve the {}.".format(
                     protected), self.error_message_color)
                 return False
