@@ -2,7 +2,7 @@
 import cv2
 import copy
 import numpy as np
-import pyqtgraph as pg
+from .busy_cursor import busy_cursor
 from PyQt6.QtWidgets import (
     QFrame,
     QGridLayout,
@@ -426,7 +426,7 @@ class ImageView(QObject):
             return
         scene_index = self.scene_slider.value()
         self.scene_label.setText('{}/{}'.format(scene_index + 1, self.image_file.n_scenes))
-        with pg.BusyCursor():
+        with busy_cursor():
             self.clear_image_stacks()
             if 'scene {}'.format(scene_index) not in list(self.image_file.data.keys()):
                 scale = self.scale_slider.value()
@@ -465,7 +465,7 @@ class ImageView(QObject):
             scale = self.scale_slider.value()
             scale_val = scale * 0.01
             scene_index = self.scene_slider.value()
-            with pg.BusyCursor():
+            with busy_cursor():
                 self.image_file.read_data(scale_val, scene_index)
                 self.current_img = copy.deepcopy(self.image_file.data['scene %d' % scene_index])
                 self.current_scale = self.image_file.scale['scene {}'.format(scene_index)]

@@ -11,6 +11,7 @@ scientific state.
 import os
 from datetime import datetime
 
+from ..busy_cursor import busy_cursor
 from PyQt6.QtCore import QEvent, QSettings, Qt, QTimer, QUrl
 from PyQt6.QtGui import QAction, QDesktopServices, QKeySequence, QShortcut, QTextCursor
 from PyQt6.QtWidgets import (
@@ -1357,11 +1358,10 @@ class V2Window(QMainWindow):
             QApplication.processEvents()
             return not progress.wasCanceled()
 
-        QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
         try:
-            engine.add_sections(paths, pages_as_sections=pages, progress=report)
+            with busy_cursor():
+                engine.add_sections(paths, pages_as_sections=pages, progress=report)
         finally:
-            QApplication.restoreOverrideCursor()
             progress.close()
             progress.deleteLater()
             self.add_sections_progress = None

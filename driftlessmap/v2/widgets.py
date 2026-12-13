@@ -2,6 +2,7 @@
 
 import time
 
+from ..busy_cursor import push_wait_cursor
 from PyQt6.QtCore import QEventLoop, Qt
 from PyQt6.QtWidgets import (
     QApplication,
@@ -147,8 +148,7 @@ class _Responder:
             return
         self.running, self.waiting = True, False
         clicked_ms = self.last_input_ms
-        QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
-        self.cursor = True
+        self.cursor = push_wait_cursor()
         widget.repaint()
         QApplication.processEvents(QEventLoop.ProcessEventsFlag.ExcludeUserInputEvents)
         started = time.monotonic()

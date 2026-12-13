@@ -1886,6 +1886,22 @@ class V2ShellTests(unittest.TestCase):
             self.assertTrue(icons)
 
     @isolated_gui_test
+    def test_cocoa_busy_cursor_leaves_existing_override_alone(self):
+        from unittest.mock import patch
+        from PyQt6.QtCore import Qt
+        from PyQt6.QtWidgets import QApplication
+        from driftlessmap.busy_cursor import busy_cursor
+
+        QApplication.setOverrideCursor(Qt.CursorShape.ArrowCursor)
+        try:
+            with patch.object(QApplication, "platformName", return_value="cocoa"):
+                with busy_cursor():
+                    self.assertEqual(QApplication.overrideCursor().shape(), Qt.CursorShape.ArrowCursor)
+            self.assertEqual(QApplication.overrideCursor().shape(), Qt.CursorShape.ArrowCursor)
+        finally:
+            QApplication.restoreOverrideCursor()
+
+    @isolated_gui_test
     def test_buttons_respond_at_once_and_drop_clicks_queued_while_busy(self):
         import time
 
@@ -1902,14 +1918,16 @@ class V2ShellTests(unittest.TestCase):
         cursors, runs = [], []
 
         def slow():
-            cursors.append(QApplication.overrideCursor().shape())
+            cursor = QApplication.overrideCursor()
+            cursors.append(cursor.shape() if cursor else None)
             runs.append(1)
             time.sleep(0.3)
 
         widget = button("Slow", slow)
         self.assertFalse(respond.seen(press(10_000)))  # the click that starts it
         widget.click()
-        self.assertEqual(cursors, [Qt.CursorShape.WaitCursor])
+        expected = None if QApplication.platformName() == "cocoa" else Qt.CursorShape.WaitCursor
+        self.assertEqual(cursors, [expected])
         self.assertIsNone(QApplication.overrideCursor())
         # Presses made while it held the window are dropped; later ones are not.
         self.assertTrue(respond.seen(press(10_200)))
