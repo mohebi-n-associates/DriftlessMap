@@ -326,7 +326,7 @@ class ImplantEngineTests(unittest.TestCase):
             self.assertEqual(len([n for n in layers if n.endswith(".dmaplayer")]),
                              len(window.layer_ctrl.layer_link))
             self.assertEqual([n for n in names if n not in layers],
-                             ["implants.csv", "implants.dmap",
+                             ["driftlessmap-export.json", "implants.csv", "implants.dmap",
                               str(Path("objects") / "Prism A.dmapobj"),
                               # The section the results were mapped from.
                               str(Path("sections") / "section.tif"),
