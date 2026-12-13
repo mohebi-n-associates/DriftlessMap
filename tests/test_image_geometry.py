@@ -34,7 +34,8 @@ class ImageGeometryTests(unittest.TestCase):
 
     def test_flips_and_turns_update_every_page_and_announce_the_change(self):
         pixels = np.zeros((6, 8, 1), dtype=np.uint8)
-        view, changes = self.view_with(pixels)
+        with np.errstate(invalid="raise", divide="raise"):
+            view, changes = self.view_with(pixels)
         view.volume_img = np.arange(3 * 6 * 8, dtype=np.uint8).reshape(3, 6, 8)
         view.current_img = np.dstack([view.volume_img[1]])
         view.display_img_index = 1
