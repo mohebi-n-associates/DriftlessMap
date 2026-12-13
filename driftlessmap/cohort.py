@@ -33,6 +33,7 @@ from typing import Optional
 
 import numpy as np
 
+from .export_workflow import BULK_MANIFEST
 from .mapping_records import (
     NOT_RECORDED, OTHER_SECTION, REGISTRATION_CHANGED, REMAPPED, UNVERIFIED,
     MappingLedger, valid_derivation,
@@ -206,12 +207,13 @@ def read_session_list(path, roots=None):
 
 
 # --------------------------------------------------------- finding projects
-FOLDER_CACHE_VERSION = 1
+FOLDER_CACHE_VERSION = 2
 LISTERS = 16      # folders listed at once: each listing on a network share waits
 
 
 def _relevant(name):
-    return Path(name).suffix.lower() in PROJECT_SUFFIXES or name.endswith(TRAJECTORY_SUFFIX)
+    return (name == BULK_MANIFEST or Path(name).suffix.lower() in PROJECT_SUFFIXES
+            or name.endswith(TRAJECTORY_SUFFIX))
 
 
 class FolderCache:
@@ -320,13 +322,17 @@ def _walk(folder, cache=None):
         listings = list(_lister().map(lambda item: _list(item[0], cache), level))
         following = []
         for (current, exported), (dirs, files) in zip(level, listings):
+            # Older named exports had a timestamp and a project copy or result folders.
+            named = re.fullmatch(r"(.+) results [0-9-]{10} [0-9]{4}(?: [(][0-9]+[)])?", current.name)
+            exported = exported or BULK_MANIFEST in files or bool(
+                named and (named[1] + ".dmap" in files or set(dirs) & {"probes", "sections", "objects"}))
             yield current, files, exported
             following.extend((current / name, exported or bool(EXPORT_FOLDER.match(name)))
                              for name in dirs)
         level = following
 
 
-def scan_session(path, cache=None):
+def scan_session(path, cache=None, *, copies_out=None):
     """(project files, exported probe names, exported trajectory CSVs) of a
     listed path, from one search of its folder (see :func:`find_projects`,
     :func:`exported_probe_names`). Export all results folders are not
@@ -344,6 +350,8 @@ def scan_session(path, cache=None):
                 (copies if exported else found).append(folder / name)
             elif name.endswith(TRAJECTORY_SUFFIX) and not exported:
                 exports.append(folder / name)
+    if copies_out is not None:
+        copies_out.update(copies)
     return _unique(found + copies), _names_of(exports), exports
 
 
@@ -908,7 +916,8 @@ def resolve_session(line, read=read_project, cache=None, folders=None):
     if not line.path.exists():
         session.status, session.detail = FILE_MISSING, str(line.path)
         return session
-    projects, exported, exports = scan_session(line.path, folders)
+    copies = set()
+    projects, exported, exports = scan_session(line.path, folders, copies_out=copies)
     if not projects:
         if exports:
             return _resolve_exports(session, line, exports, exported, cache)
@@ -932,6 +941,9 @@ def resolve_session(line, read=read_project, cache=None, folders=None):
         session.status = UNREADABLE
         session.detail = "; ".join("{}: {}".format(s.path.name, s.error) for s in summaries)
         return session
+    working = [s for s in readable if s.path not in copies and s.probes]
+    if working:
+        readable = working
     session.candidates = [(s.path, name) for s in readable for name in s.probe_names]
     if not session.candidates:
         if exports:

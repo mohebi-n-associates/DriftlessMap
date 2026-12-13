@@ -2183,8 +2183,8 @@ and the probe's name:
 ```
 
 Every project file anywhere below a session folder is found (nearest first;
-copies written by Export all results, in `DriftlessMap results …` folders,
-last). When the projects hold several built probes, the probe whose CSVs were
+bulk export copies are fallback choices only when there is no working
+project with probes). Keep `driftlessmap-export.json` with renamed export folders. When the projects hold several built probes, the probe whose CSVs were
 exported into the session folder (`<probe>_trajectory.csv`, outside Export all
 results folders) is chosen; otherwise the session asks you to choose one.
 Sessions are read eight at a time, and each depth of a session's folders is

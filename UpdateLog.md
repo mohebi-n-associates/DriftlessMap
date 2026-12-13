@@ -6,6 +6,8 @@
 
 - The cohort window asks before discarding unsaved edits on close or replacement.
 
+- Named and renamed bulk exports no longer steer automatic probe selection. Working projects take priority.
+
 ## 2.10.0 — 1 December 2026
 
 - New: cohorts. Gather the built probes of many projects (one per recording

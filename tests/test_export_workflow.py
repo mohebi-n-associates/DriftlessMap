@@ -23,6 +23,8 @@ class ExportWorkflowTests(unittest.TestCase):
             layer_ctrl=SimpleNamespace(layer_link=[]))
         with tempfile.TemporaryDirectory() as folder:
             paths, notes = export_all_results(engine, folder)
+            from pathlib import Path
+            self.assertTrue((Path(folder) / "driftlessmap-export.json").is_file())
         self.assertEqual(calls[0], 'flush')
         self.assertTrue(calls[1]['as_copy'])
         self.assertEqual(paths[-1], 'section.tif')
