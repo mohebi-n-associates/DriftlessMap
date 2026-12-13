@@ -34,6 +34,49 @@ user-evaluation gates.
    preserve originals and publish a corrected patch. Use pre-upgrade copies
    with the previous version.
 
+## Candidate evidence sheet
+
+Use a fresh copy of this table for each build. Keep raw case identifiers
+and source paths private. Record one row per OS, interface and case.
+
+| Case | Candidate SHA-256 and OS | Baseline version and dataset ID | Expected and observed results | Reviewer and date | Pass or issue |
+| --- | --- | --- | --- | --- | --- |
+| Clean installation | | | | | |
+| Legacy migration and relocation | | | | | |
+| Large-file timing and memory | | | | | |
+| New and experienced user trials | | | | | |
+| Tutorial and recovery walkthroughs | | | | | |
+
+- **Install.** On clean Windows x64 and macOS arm64 systems check signatures,
+  launch classic and V2 from the downloaded artifact, and run the
+  [orientation check](README.md#verify-an-installation). Open, register,
+  map, build, export, save and reopen. Compare a cohort across machines in
+  both path directions. Verify PDF labels, slices, 3D and contact totals.
+- **Migrate.** Use copies from supported HERBS and DriftlessMap 1.x versions.
+  Include brightfield, fluorescence, CZI and OME-TIFF. Keep original hashes.
+  Agree absolute coordinate tolerance in µm before comparing. For equivalent
+  export layouts run `python tests/compare_migration.py BEFORE AFTER
+  --tolerance-um VALUE` on probe CSV directories. It checks all rows in order,
+  applies the tolerance to columns ending in _mm or _um and compares other
+  values exactly except software_version. Inspect any format differences
+  separately. A missing baseline or different schema requires manual review.
+  Independently check orientation, registration, cell counts, region labels,
+  review state and pixel equality after relocating the atlas and disconnecting
+  original images. Repeat Ctrl+S and verify portable originals remain identical.
+- **Measure.** Record CPU, RAM, OS, storage, free space, dimensions, channels
+  and compression. Use the same inputs on 1.6.1 and the candidate, locally
+  and on a network share. Separate cold start from three warm runs. Record
+  median load, warp, save, reopen and interaction latency, peak resident
+  memory and scratch disk use. Set budgets from the baseline before testing.
+- **Observe.** Follow [Section 17](version2_redesign.md#17-validation-and-acceptance).
+  Record time to first anatomically correct result, assistance and mistakes.
+  Aim for under 15 minutes for new users and investigate expert median
+  regressions above 10%. Include keyboard-only, enlarged text, both themes,
+  a small window, DAPI-only registration, stale remapping and undo.
+- **Walk through.** Follow each [tutorial](Tutorial/README.md) in the installers.
+  Save and reopen at each result, including implant and probe rebuilds. Link
+  screenshots, case outputs and unresolved limitations to the corresponding row.
+
 ## Gates waived for 2.0.0
 
 On 29 October 2026 the project owner chose to release 2.0.0 while every gate in

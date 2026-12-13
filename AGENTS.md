@@ -829,6 +829,7 @@ QT_API=pyqt6 QT_QPA_PLATFORM=offscreen .venv/bin/python tests/run_test_suite.py 
 On Windows use `.venv\Scripts\python` and set the environment variables in
 PowerShell. Do not run against an unrelated HERBS environment with pyqtgraph 0.12
 or missing SimpleITK; the application requires the versions in `pyproject.toml`.
+`tests/compare_migration.py BEFORE AFTER --tolerance-um VALUE` checks comparable probe CSV exports.
 `tests/benchmark_project_state.py` measures exact digest cost; remaining platform,
 migration, usability and performance gates are tracked in `release_validation.md`.
 Offscreen OpenGL warnings are
