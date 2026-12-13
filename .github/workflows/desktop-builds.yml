@@ -142,15 +142,20 @@ jobs:
 
       - name: Test installed wheel away from the checkout
         env:
-          QT_QPA_PLATFORM: offscreen
+          QT_QPA_PLATFORM: xcb
+          QT_OPENGL: software
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgl1 libegl1 libxkbcommon-x11-0
+          sudo apt-get install -y \
+            libgl1 libegl1 libxkbcommon-x11-0 \
+            libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
+            libxcb-randr0 libxcb-render-util0 libxcb-shape0 libxcb-xfixes0 \
+            libxcb-xinerama0 xvfb xauth
           python -m venv "$RUNNER_TEMP/installed"
           source "$RUNNER_TEMP/installed/bin/activate"
           python -m pip install dist/*.whl
           python -m pip check
-          python packaging/check_candidate.py --executable "$(command -v driftlessmap)"
+          xvfb-run -a python packaging/check_candidate.py --executable "$(command -v driftlessmap)"
           cd "$RUNNER_TEMP"
           driftlessmap --version
           driftlessmap-v2 --version
