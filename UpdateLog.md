@@ -1,3 +1,7 @@
+## Unreleased
+
+- Save protects opened portable archives, older project schemas and legacy files by asking for a separate working project.
+
 ## 2.10.0 — 1 December 2026
 
 - New: cohorts. Gather the built probes of many projects (one per recording

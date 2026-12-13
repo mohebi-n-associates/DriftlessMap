@@ -2592,8 +2592,11 @@ source. Portable projects can be much larger. The volume atlas remains linked
 and verified rather than duplicated.
 
 In the 2.0 interface (since 2.5.8), **File > Save project** (Ctrl+S) saves to
-the open project's file without asking, and asks for a file only for a new
-project; **Save project as…** (Ctrl+Shift+S) saves under a new name, which
+the open project's file without asking, and asks for a destination for new projects.
+When opening a legacy file, a project from an older schema or a portable
+archive, Save asks for a different `.dmap` to preserve the original. The
+working copy embeds the section images and links available originals. Choose
+**Save portable copy…** to pack source files again. After a normal save, **Save project as…** (Ctrl+Shift+S) saves under a new name, which
 becomes the open project. **Save portable copy…** writes a portable copy and
 leaves the open project's file as it is. Any notes from a save (an original
 that could not be packed, a changed file not linked) stay in its final
