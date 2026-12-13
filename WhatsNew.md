@@ -28,6 +28,10 @@
 
 - Reports check for changed source files and include a path-free manifest. Changed reconstructions start unticked for review.
 
+### Image display
+
+- Constant-intensity channels keep the same display threshold without a division-by-zero warning.
+
 ### Installation and distribution
 
 - Run `driftlessmap --check-install NEW_DIRECTORY` to check startup, embedded image recovery and PDF rendering. The example project and expected orientation remain available for inspection.

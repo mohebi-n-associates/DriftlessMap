@@ -400,8 +400,9 @@ universal undo for view, registration, file or display settings.
   `pixel_size_dialog.py`, Image > Pixel Size) by the read scale; the ruler and
   `scale_bar.ScaleBar` (histology, atlas views by `vox_size_um`, slice atlas by
   its calibrated width) use it.
-- `driftlessmap/image_view.py`: image scene/page/channel/LUT state. Channel
-  `ImageItem`s (`image_stacks.py`) use `autoDownsample` and additive blending
+- `driftlessmap/image_view.py`: image scene/page/channel/LUT state.
+  For a constant channel, `utils.gamma_line` uses the white threshold at
+  the shared endpoint without interpolation. Channel `ImageItem`s (`image_stacks.py`) use `autoDownsample` and additive blending
   for all 16 channels. In the V2 Section step the brightness, contrast, Min,
   Max, Gamma, Auto and Reset controls act on the rows ticked under Adjust,
   which follow Show until the user ticks them (reset for a new section).

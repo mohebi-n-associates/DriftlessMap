@@ -278,6 +278,11 @@ def get_qhsv_from_czi_hsv(hsv_color: tuple):
 
 def gamma_line(input, lims, gamma, depth_level):
     y = np.zeros(len(input))
+    # A constant channel has no range to interpolate. The existing white
+    # threshold takes precedence at the shared endpoint.
+    if lims[0] == lims[1]:
+        y[input >= lims[1]] = depth_level
+        return y
     inds = np.logical_and(input >= lims[0], input <= lims[1])
     y[inds] = (
         np.power((input[inds] - lims[0]) / (lims[1] - lims[0]), gamma) * depth_level
