@@ -35,6 +35,7 @@ jobs:
           if [[ "$status" != 0 ]]; then
             sleep 5
             python packaging/mac_crash.py
+            lldb --batch -o run -k 'thread backtrace all -c 20' -- "$app" --v2 --check-install "$RUNNER_TEMP/trace"
           fi
           exit "$status"
 
