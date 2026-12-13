@@ -20,6 +20,8 @@
 
 - Reports check for changed source files and include a path-free manifest. Changed reconstructions start unticked for review.
 
+- Run driftlessmap --check-install NEW_DIRECTORY to check startup, embedded image recovery and PDF rendering. The example project and expected orientation remain available for inspection.
+
 ## 2.10.0 — 1 December 2026
 
 - New: cohorts. Gather the built probes of many projects (one per recording
