@@ -51,6 +51,8 @@ or important workflows change.
 
 - Export all results writes driftlessmap-export.json (export_workflow.BULK_MANIFEST). Cohort discovery also recognizes older named layouts. Folder cache version 2 retains the marker.
 
+- cohort.saved_choices resolves ListLine.project for both reload and reopen. Ambiguous project and probe pairs require an explicit selection.
+
 ## Undo (2.9.2, fixed in 2.9.3)
 
 The top Undo button and Ctrl/Cmd+Z (`undo_called`) take back the newest of three

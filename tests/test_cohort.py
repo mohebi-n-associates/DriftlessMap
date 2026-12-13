@@ -176,6 +176,22 @@ class TestSessions(unittest.TestCase):
     def resolve(self, path, probe=None):
         return C.resolve_session(C.ListLine(str(path), Path(path), probe))
 
+    def test_saved_project_identity_and_conflicting_names(self):
+        folder = self.root / "session"
+        old = write_project(folder / "nested" / "p.dmap", {"p": merged_probe(0.3, 1.8)})
+        chosen = self.resolve(folder)
+        payload = C.cohort_payload(C.Cohort([chosen]))
+        write_project(folder / "new.dmap", {"p": merged_probe(0.5, 1.8)})
+        self.assertEqual(self.resolve(folder, "p").status, C.CHOOSE_PROBE)
+        lines, _ = C.saved_choices(payload)
+        self.assertEqual(C.resolve_session(lines[0]).project, old)
+        old.unlink()
+        self.assertEqual(C.resolve_session(lines[0]).status, C.CHOOSE_PROBE)
+        moved = {"sessions": [{"path": "Y:/session", "project": "Y:/session/new.dmap",
+                              "probe": "p"}]}
+        lines, _ = C.saved_choices(moved, roots=[self.root])
+        self.assertEqual(C.resolve_session(lines[0]).project, folder / "new.dmap")
+
     def test_single_probe(self):
         folder = session_folder(self.root, "IM-1", "2025-01-01",
                                 {"probeA": merged_probe(0.3, 1.8)})

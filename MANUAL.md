@@ -2288,7 +2288,10 @@ separately, so one session can appear on several warning rows.
 **Save cohort…** writes a `.dmapcohort` with the listed paths, the
 probe chosen for each session, your labels and ticks, the display settings and
 the atlas folder. The projects are read again when it is opened, so their
-latest saved state is used. Only ticks you changed are put back; a session
+latest saved state is used. Reload and reopen retain the chosen project and
+probe. When two projects have the same probe name, choose by path. If the
+chosen project disappears, review the row before including a replacement.
+Only ticks you changed are put back; a session
 you never ticked or unticked gets its tick from its current state, so one
 left out as out of date and mapped again since is included.
 
