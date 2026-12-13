@@ -6,6 +6,45 @@ Windows and macOS builds), after release candidates 2.0.0rc1 (published) to
 applies to it as well. Passing automated tests does not satisfy the native-installation or
 user-evaluation gates.
 
+## Local launch rehearsal, 12 December 2026
+
+Development branch `codex/launch-readiness`, still reporting 2.10.0. These
+are local checks on Apple Silicon macOS 27.2.1 with Python 3.13.15. The
+working environment used a temporary dependency directory. The native build
+used an isolated environment with the desktop constraints.
+
+- The initial suite caught an outdated implant-export file list after
+  adding the manifest. After correcting the expectation, all 670 collected
+  tests ran in four disjoint pytest batches via `tests/run_test_suite.py`.
+  **668 passed, 2 skipped**, with 69 passing subtests. The real-section
+  matching and registration cases require `DRIFTLESSMAP_SAMPLE_SECTION`
+  and `DRIFTLESSMAP_SAMPLE_ATLAS`, which were unavailable. The constant
+  channel warning seen during that run was fixed in `1ec4bbf`. Both
+  affected test modules passed separately with runtime warnings treated
+  as errors (6 tests). Third-party deprecation warnings remain.
+- Python compilation, Qt UI loading, Ruff, mypy (41 source files), matching
+  agent guides and the whitespace check passed.
+- At `4513691`, a locally built wheel installed into a separate directory
+  passed the classic and V2 startup, embedded raster and PDF checks outside
+  the checkout. All three console entry points ran. SHA-256
+  `775e7b75ab366c615cedc95c6b74e8e59301028d3ff2e94cbb0b5cd3d72eab59`.
+- The earlier `73776c5` application snapshot built with the PyInstaller spec.
+  Both interfaces passed the synthetic checks from the app and directly
+  from the read-only mounted, unsigned DMG. SHA-256
+  `9fb78a2c6d6bd922ce97a8cabeef82faca9b47c1e5492733f17b87eb663e66f8`.
+  This was an offscreen check, with expected OpenGL warnings. The developer
+  machine and this temporary disk image do not establish clean-install,
+  signing, interactive 3D or final-candidate readiness.
+- Synthetic benchmarks during development, with other checks running.
+  Exact digest median 35.4 ms for 6 MiB and 181.1 ms for 192 MiB. Importing
+  40 × 1024 × 1024 uint16 TIFF pages took 4.26 s with one full-stack decode,
+  225.4 MiB traced peak and 768.6 MiB peak resident size. These are
+  observations under load, unsuitable for setting performance budgets.
+- Workflow files were parsed and Bash steps syntax-checked locally. No
+  hosted workflow, signing service, PyPI upload or GitHub release ran.
+  Windows, a clean Mac, representative migration data and user trials
+  remain outstanding. Repeat validation after the version change.
+
 ## Candidate and promotion procedure
 
 1. Confirm that the reviewed commit, version metadata, citation, release notes
