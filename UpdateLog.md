@@ -34,6 +34,8 @@
 
 ### Installation and distribution
 
+- Both interfaces avoid a macOS crash when Qt displays a wait cursor during actions such as loading an image.
+
 - Run `driftlessmap --check-install NEW_DIRECTORY` to check startup, embedded image recovery and PDF rendering. The example project and expected orientation remain available for inspection.
 
 - Release candidates now check both interfaces from the installed wheel, Windows ZIP and macOS disk image. Publication reuses the checked files and includes SHA-256 checksums and signing information.

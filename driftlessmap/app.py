@@ -15,6 +15,7 @@ from natsort import natsorted
 import cv2
 
 opencv_ver = (cv2.__version__).split(".")
+from .busy_cursor import busy_cursor
 from PyQt6.QtWidgets import (
     QApplication,
     QComboBox,
@@ -7713,7 +7714,7 @@ class DriftlessMap(ProjectSessionMixin, ImplantEngineMixin, ProbePlanEngineMixin
         """Load an image file as the open section's image. ``tiff_reader``
         (TIFF only) is a reader of this file already read, used instead of
         decoding the file again (see :meth:`add_sections`)."""
-        with pg.BusyCursor():
+        with busy_cursor():
             if image_file_type == ".czi":
                 try:
                     from .czi_reader import CZIReader
@@ -8108,7 +8109,7 @@ class DriftlessMap(ProjectSessionMixin, ImplantEngineMixin, ProbePlanEngineMixin
         if problem is not None:
             self.print_message(problem, self.error_message_color)
             return False
-        with pg.BusyCursor():
+        with busy_cursor():
             da_atlas = AtlasLoader(atlas_folder, load_boundaries=False)
 
         if not da_atlas.success:
@@ -8299,7 +8300,7 @@ class DriftlessMap(ProjectSessionMixin, ImplantEngineMixin, ProbePlanEngineMixin
         )
         if save_path != "":
             try:
-                with pg.BusyCursor():
+                with busy_cursor():
                     provenance = self.get_object_export_provenance()
             except (OSError, ValueError) as exc:
                 self.print_message(
@@ -8371,7 +8372,7 @@ class DriftlessMap(ProjectSessionMixin, ImplantEngineMixin, ProbePlanEngineMixin
         )
         if file_name[0] != "":
             try:
-                with pg.BusyCursor():
+                with busy_cursor():
                     provenance = self.get_object_export_provenance()
             except (OSError, ValueError) as exc:
                 self.print_message(
@@ -9259,7 +9260,7 @@ class DriftlessMap(ProjectSessionMixin, ImplantEngineMixin, ProbePlanEngineMixin
                 else None,
             )
             try:
-                with pg.BusyCursor():
+                with busy_cursor():
                     atlas_provenance = self._atlas_provenance_for_save(project_path)
                     histology_provenance = self._histology_provenance_for_save(
                         project_path, portable=portable
@@ -9296,7 +9297,7 @@ class DriftlessMap(ProjectSessionMixin, ImplantEngineMixin, ProbePlanEngineMixin
                     )
                 else:
                     try:
-                        with pg.BusyCursor():
+                        with busy_cursor():
                             portable_sources = {
                                 "histology": pack_path(
                                     self.current_img_path, reference=reference

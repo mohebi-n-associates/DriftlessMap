@@ -660,7 +660,7 @@ universal undo for view, registration, file or display settings.
   (hashing, archive writes, reference verification, image warps, registration
   input preparation) on a worker thread behind a modal progress dialog shown
   after 150 ms. Never touch widgets from that work. V2 buttons go through
-  `v2/widgets.respond` (busy cursor at once; the shell's event filter drops
+  `v2/widgets.respond` (shared busy_cursor.py skips wait cursor overrides on Cocoa to avoid a Qt crash; the shell's event filter drops
   input whose timestamp falls inside an action that held the window).
 - `driftlessmap/file_dialogs.py`: every open/save/folder dialog goes through it;
   dialogs that would start at home (or nowhere) start in the last chosen folder

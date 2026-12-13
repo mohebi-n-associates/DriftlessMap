@@ -7,6 +7,7 @@ vertical where they can stay so, ML tilts before AP tilts, the largest tilt
 as small as possible. The result is one undoable step.
 """
 
+from ..busy_cursor import busy_cursor
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QDialog,
@@ -94,14 +95,9 @@ class SpacingDialog(QDialog):
         if not names:
             self.status.setText("Tick the plans that may move.")
             return
-        from PyQt6.QtGui import QGuiApplication
-
-        QGuiApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
-        try:
+        with busy_cursor():
             report = self.engine.space_out_plans(
                 names, self.gap.value() * 1000.0, self.max_ml.value(), self.max_ap.value())
-        finally:
-            QGuiApplication.restoreOverrideCursor()
         self.report = report
         self.status.setText(spacing_summary(self.engine, report))
 
