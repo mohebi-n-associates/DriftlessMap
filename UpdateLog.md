@@ -14,7 +14,7 @@
 
 - Named and renamed bulk exports no longer steer automatic probe selection. Working projects take priority.
 
-- Reload and reopen retain project choices, labels and manual ticks. Same-name probes in different projects require a choice by path and keep separate labels and ticks.
+- Reload and reopen retain project choices, labels and manual ticks. Stopping Reload restores the previous table. Same-name probes in different projects require a choice by path and keep separate labels and ticks.
 
 - Cohorts check the active section’s saved registration too. A stale shank keeps the entire probe unticked by default, in either shank order.
 

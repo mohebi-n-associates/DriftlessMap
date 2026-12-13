@@ -53,6 +53,7 @@ or important workflows change.
   `saved_choices` resolves `ListLine.project` on reload and reopen.
   Ambiguous project and probe pairs require an explicit selection. Saved
   label and tick keys include the selected project as well as path and probe.
+  `_before_reload` keeps the previous cohort and cache until Reload finishes.
 - Export all results writes `driftlessmap-export.json` (BULK_MANIFEST).
   Cohort discovery recognizes older named layouts too. Folder cache version
   2 retains the marker. `read_exports` rejects unreadable trajectory sets
