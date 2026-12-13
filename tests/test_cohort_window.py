@@ -115,6 +115,13 @@ class CohortWindowTests(unittest.TestCase):
             # Saved and reopened, the choices, labels and ticks come back.
             saved = root / "c.dmapcohort"
             with mock.patch.object(W.file_dialogs, "get_save_file_name",
+                                   return_value=(str(saved), "")), mock.patch.object(
+                    W.C, "save_driftlessmap_file", return_value=(False, "disk full")):
+                window.save_cohort_file()
+            self.assertIn("disk full", window.report_status.text())
+            self.assertIsNone(getattr(window, "cohort_path", None))
+            self.assertFalse(saved.exists())
+            with mock.patch.object(W.file_dialogs, "get_save_file_name",
                                    return_value=(str(root / "c"), "")):
                 window.save_cohort_file()
             self.assertTrue(saved.is_file())
