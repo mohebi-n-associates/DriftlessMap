@@ -497,6 +497,20 @@ class TestExportedSessions(unittest.TestCase):
 
 
 class TestCohortFile(unittest.TestCase):
+    def test_labels_distinguish_projects_sharing_a_folder_and_probe(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            records = []
+            for name, ml in (("first", 0.3), ("second", 0.5)):
+                project = write_project(folder / (name + ".dmap"), {"p": merged_probe(ml, 1.8)})
+                records.append({"path": str(folder), "project": str(project), "probe": "p",
+                                "animal": name, "include": name == "first"})
+            lines, saved = C.saved_choices({"sessions": records})
+            cohort = C.load_cohort(lines)
+            C.apply_saved(cohort.sessions, saved)
+            self.assertEqual([(s.animal, s.include) for s in cohort.sessions],
+                             [("first", True), ("second", False)])
+
     def test_round_trip_keeps_choices_labels_and_ticks(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
