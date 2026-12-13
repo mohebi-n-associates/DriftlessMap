@@ -2614,7 +2614,8 @@ archive, choose a new `.dmap` file. The original stays intact. The new
 working project embeds section images and links available sources.
 
 **Save project as…** (Ctrl+Shift+S) makes the chosen file the open project.
-**Save portable copy…** packs available originals and leaves the current
+**Save portable copy…** requires a different destination. It packs
+available originals and leaves the current
 file and save destination unchanged. Check the save messages for missing
 or changed sources.
 

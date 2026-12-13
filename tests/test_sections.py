@@ -1000,6 +1000,18 @@ class SectionPersistenceTests(SectionEngineTests):
             self.assertIsNotNone(reopened.current_img_path)
             self.assertTrue(Path(reopened.current_img_path).is_file())
             np.testing.assert_array_equal(reopened.image_view.current_img, raster)
+            original = path.read_bytes()
+            linked = root / "working.dmap"
+            with patch("driftlessmap.file_dialogs.get_save_file_name",
+                       return_value=(str(linked), "")):
+                self.assertTrue(reopened.save_project_called(path=str(path)))
+            self.assertEqual(path.read_bytes(), original)
+            self.assertEqual(reopened.current_project_path, str(linked))
+            self.assertFalse(reopened.save_project_called(path=str(linked), portable=True,
+                                                          as_copy=True))
+            fresh, _ = self.open_project(Path(folder), path)
+            self.assertTrue(fresh.switch_section(first_id)[0])
+            np.testing.assert_array_equal(fresh.image_view.current_img, raster)
 
     @isolated_gui_test
     def test_older_projects_open_as_one_section_and_bad_entries_are_left_out(self):
@@ -1021,6 +1033,11 @@ class SectionPersistenceTests(SectionEngineTests):
             old, _payload = self.open_project(root, legacy_path)
             self.assertEqual(len(old.sections), 1)
             self.assertEqual(old.sections_without_image(), [first_id])
+            original = legacy_path.read_bytes()
+            with patch("driftlessmap.file_dialogs.get_save_file_name",
+                       return_value=(str(root / "upgraded.dmap"), "")):
+                self.assertTrue(old.save_project_called(path=str(legacy_path)))
+            self.assertEqual(legacy_path.read_bytes(), original)
 
             # A damaged stored section is left out; the project still opens.
             broken = dict(payload)

@@ -4,6 +4,8 @@
 
 - Save protects opened portable archives, older project schemas and legacy files by asking for a separate working project.
 
+- Save portable copy suggests a separate filename and rejects the open project as its destination.
+
 - A failed cohort save now shows the write error and leaves the previous file selection intact.
 
 - The cohort window asks before discarding unsaved edits on close or replacement.
