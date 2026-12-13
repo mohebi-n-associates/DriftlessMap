@@ -444,6 +444,7 @@ class CohortWindow(QMainWindow):
         self._update_counts()
 
     def _loading_finished(self):
+        stopped = self.loader.stop.is_set()
         self.thread.quit()
         self.thread.wait()
         self.thread = self.loader = None
@@ -464,19 +465,18 @@ class CohortWindow(QMainWindow):
         self.refresh_table()
         self.reset_views()
 
-        if opening:
+        if opening and not stopped and not getattr(self, "_reloading", False):
             self._saved_state = self._state()
+        self._reloading = False
 
     def reload(self):
         if self.thread is not None or not self.cohort.sessions:
             return
-        lines = [s.line for s in self.cohort.sessions]
-        labels = {(str(s.line.path), s.line.probe): (s.animal, s.session)
-                  for s in self.cohort.sessions}
+        lines, self._saved = C.saved_choices(self._state())
+        self._reloading = True
         self.cache.clear()
         self.cohort.sessions = []
         self.table.setRowCount(0)
-        self._labels_after_reload = labels
         self.start_loading(lines)
 
     def remove_selected(self):
@@ -591,15 +591,10 @@ class CohortWindow(QMainWindow):
     def refresh_table(self):
         self._filling = True
         self.table.setRowCount(0)
-        labels = getattr(self, "_labels_after_reload", None) or {}
         for session in self.cohort.sessions:
-            key = (str(session.line.path), session.line.probe)
-            if key in labels:
-                session.animal, session.session = labels[key]
             row = self.table.rowCount()
             self.table.insertRow(row)
             self._fill_row(row, session)
-        self._labels_after_reload = None
         self._filling = False
         self.style.assign(self.cohort)
         self._number_rows()
@@ -621,15 +616,20 @@ class CohortWindow(QMainWindow):
             item = QTableWidgetItem(text)
             item.setToolTip("Double-click to edit")
             self.table.setItem(row, column, item)
-        probes = sorted({name for _path, name in session.candidates})
-        if len(probes) > 1:
+        choices = session.candidates
+        if len(choices) > 1 or (choices and session.probe is None):
             combo = QComboBox()
-            combo.addItem("Choose…" if session.probe is None else session.probe)
-            for name in probes:
-                if name != session.probe:
-                    combo.addItem(name)
-            combo.currentTextChanged.connect(
-                lambda name, s=session: self._probe_chosen(s, name))
+            if session.probe is None:
+                combo.addItem("Choose…")
+            for path, name in choices:
+                label = name
+                if sum(n == name for _, n in choices) > 1:
+                    label = "{} — {}".format(name, path)
+                combo.addItem(label, (path, name))
+                if name == session.probe and (session.project == path or path.suffix == ".csv"):
+                    combo.setCurrentIndex(combo.count() - 1)
+            combo.currentIndexChanged.connect(
+                lambda index, s=session: self._probe_chosen(s, combo.itemData(index)))
             self.table.setCellWidget(row, PROBE, combo)
             self.table.setItem(row, PROBE, self._fixed(""))
         else:
@@ -698,10 +698,7 @@ class CohortWindow(QMainWindow):
         self.redraw()
         self._draw_3d()
 
-    def _probe_chosen(self, session, name):
-        if name == "Choose…":
-            return
-        choice = next((c for c in session.candidates if c[1] == name), None)
+    def _probe_chosen(self, session, choice):
         if choice is None:
             return
         summaries = {path: self.cache[os.path.normcase(str(Path(path).resolve()))]
@@ -857,6 +854,9 @@ class CohortWindow(QMainWindow):
 
     # ------------------------------------------------------------ report
     def generate_report(self):
+        if self.thread is not None:
+            set_status(self.report_status, "Wait until loading finishes before reporting.", "warn")
+            return
         if not self.cohort.tracks:
             set_status(self.report_status, "Tick at least one usable session first.", "warn")
             return

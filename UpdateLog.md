@@ -8,6 +8,8 @@
 
 - Named and renamed bulk exports no longer steer automatic probe selection. Working projects take priority.
 
+- Reload and reopen retain project choices, labels and manual ticks. Same-name probes in different projects require a choice by path.
+
 ## 2.10.0 — 1 December 2026
 
 - New: cohorts. Gather the built probes of many projects (one per recording

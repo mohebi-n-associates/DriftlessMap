@@ -88,6 +88,12 @@ class CohortWindowTests(unittest.TestCase):
             self.assertEqual(len(window.cohort.tracks), 1)
             window.table.item(1, W.ANIMAL).setText("IM-22")
             self.assertEqual(window.session_at(1).animal, "IM-22")
+            with mock.patch.object(window, "check_atlas"):
+                window.reload()
+                wait_for(lambda: window.thread is None)
+            self.assertFalse(window.session_at(0).include)
+            self.assertEqual(window.session_at(1).probe, "probeB")
+            self.assertEqual(window.session_at(1).animal, "IM-22")
             # The filter hides other rows.
             window.filter.setText("im-22")
             self.assertEqual([window.table.isRowHidden(r) for r in range(3)],

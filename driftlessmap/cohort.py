@@ -86,6 +86,7 @@ class ListLine:
     path: Path
     probe: Optional[str] = None
     line_number: int = 0
+    project: Optional[Path] = None
 
 
 def _unquote(text):
@@ -898,15 +899,12 @@ class Session:
 def _choose(candidates, wanted, exported):
     """The (project, probe) of a session among its candidates, or None."""
     if wanted is not None:
-        matches = [c for c in candidates if c[1] == wanted]
-        return matches[0] if matches else None
-    if exported:
+        candidates = [c for c in candidates if c[1] == wanted]
+    elif exported:
         matches = [c for c in candidates if c[1] in exported]
-        if len({c[1] for c in matches}) == 1:
-            return matches[0]
-    if len({c[1] for c in candidates}) == 1:
-        return candidates[0]
-    return None
+        if matches:
+            candidates = matches
+    return candidates[0] if len(candidates) == 1 else None
 
 
 def resolve_session(line, read=read_project, cache=None, folders=None):
@@ -918,8 +916,13 @@ def resolve_session(line, read=read_project, cache=None, folders=None):
         return session
     copies = set()
     projects, exported, exports = scan_session(line.path, folders, copies_out=copies)
+    if line.project is not None and line.project.suffix.lower() == ".csv":
+        if line.project not in exports:
+            session.status, session.detail = FILE_MISSING, str(line.project)
+            return session
+        return _resolve_exports(session, line, exports, exported, cache)
     if not projects:
-        if exports:
+        if exports and line.project is None:
             return _resolve_exports(session, line, exports, exported, cache)
         session.status = NO_PROJECT
         session.detail = "No project file or exported probe CSVs in the folder or below it."
@@ -936,32 +939,39 @@ def resolve_session(line, read=read_project, cache=None, folders=None):
         summaries.append(summary)
     readable = [s for s in summaries if not s.error]
     if not readable:
-        if exports:
+        if exports and line.project is None:
             return _resolve_exports(session, line, exports, exported, cache)
         session.status = UNREADABLE
         session.detail = "; ".join("{}: {}".format(s.path.name, s.error) for s in summaries)
         return session
     working = [s for s in readable if s.path not in copies and s.probes]
-    if working:
+    if working and line.project is None:
         readable = working
     session.candidates = [(s.path, name) for s in readable for name in s.probe_names]
     if not session.candidates:
-        if exports:
+        if exports and line.project is None:
             return _resolve_exports(session, line, exports, exported, cache)
         session.status = NO_PROBE
         session.detail = "No built probe in {}.".format(
             ", ".join(s.path.name for s in readable))
         return session
-    chosen = _choose(session.candidates, line.probe, exported)
+    candidates = session.candidates
+    if line.project is not None:
+        candidates = [c for c in candidates if c[0] == line.project]
+        if not candidates:
+            session.status = CHOOSE_PROBE
+            session.detail = "Saved project unavailable. Choose a replacement for {}".format(line.project)
+            return session
+    chosen = _choose(candidates, line.probe, exported)
     if chosen is None:
-        if line.probe is not None:
+        if line.probe is not None and not any(c[1] == line.probe for c in candidates):
             session.status = PROBE_NOT_FOUND
             session.detail = "No built probe named {!r}; the project has {}.".format(
                 line.probe, ", ".join(sorted({c[1] for c in session.candidates})))
         else:
             session.status = CHOOSE_PROBE
-            session.detail = "Several probes: {}.".format(
-                ", ".join(sorted({c[1] for c in session.candidates})))
+            session.detail = "Choose a project and probe. " + ", ".join(
+                "{} ({})".format(name, path) for path, name in candidates)
         return session
     return apply_choice(session, chosen, {s.path: s for s in readable})
 
@@ -1290,7 +1300,7 @@ def cohort_payload(cohort, settings=None, atlas_folder=None):
             "animal": session.animal, "session": session.session,
             "include": session.before_atlas_exclusion if session.status == DIFFERENT_ATLAS else bool(session.include),
             "selection_source": session.selection_source,
-            "project": str(session.project) if session.project else None,
+            "project": str(session.project or session.line.project or "") or None,
         })
     payload = {
         "cohort_schema_version": COHORT_SCHEMA_VERSION,
@@ -1324,22 +1334,37 @@ def read_cohort_file(path, roots=None):
     version = data.get("cohort_schema_version")
     if not isinstance(version, int) or version > COHORT_SCHEMA_VERSION:
         raise ValueError("This cohort was saved by a newer DriftlessMap.")
+    folder = data.get("atlas_folder")
+    lines, saved = saved_choices(data, Path(path).parent, roots)
+    return lines, saved, clean_settings(data.get("settings")), (
+        folder if isinstance(folder, str) else None)
+
+
+def saved_choices(data, base=None, roots=None):
+    """Resolve the same selections for a disk open and an in-window reload."""
     lines, saved = [], {}
     for number, item in enumerate(data.get("sessions") or (), start=1):
         if not isinstance(item, dict) or not isinstance(item.get("path"), str):
             continue
         probe = item.get("probe") if isinstance(item.get("probe"), str) else None
-        line = ListLine(item["path"], locate(item["path"], Path(path).parent, roots),
-                        probe, number)
+        listed = locate(item["path"], base, roots)
+        project = item.get("project")
+        chosen = None
+        if isinstance(project, str) and project:
+            kind = PureWindowsPath if _looks_windows(item["path"]) else PurePosixPath
+            try:
+                relative = kind(project).relative_to(kind(item["path"]))
+                chosen = listed.joinpath(*relative.parts)
+            except ValueError:
+                chosen = locate(project, base, roots)
+        line = ListLine(item["path"], listed, probe, number, chosen)
         lines.append(line)
         saved[_session_key(line.path, probe)] = {
             "animal": str(item.get("animal") or ""), "session": str(item.get("session") or ""),
             "include": bool(item.get("include", True)),
             "selection_source": item.get("selection_source") if item.get("selection_source")
             in ("default", "manual", "saved") else "saved"}
-    folder = data.get("atlas_folder")
-    return lines, saved, clean_settings(data.get("settings")), \
-        folder if isinstance(folder, str) else None
+    return lines, saved
 
 
 def apply_saved(sessions, saved):
