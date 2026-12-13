@@ -110,7 +110,7 @@ def main(argv=None):
         print("{} lists no sessions.".format(list_path), file=sys.stderr)
         return 1
     cohort = C.load_cohort(lines, progress=_progress,
-                           folders=None if args.no_cache else C.FolderCache.default())
+                           folders=None if args.no_cache or args.check else C.FolderCache.default())
     cohort.source = list_path
     C.apply_saved(cohort.sessions, saved)
     if args.atlas is None and atlas_folder and Path(atlas_folder).is_dir():
@@ -141,8 +141,12 @@ def main(argv=None):
     style = R.Style(colour_by=args.colour_by or settings["colour_by"],
                     merge_layers=(not args.keep_layers) if args.keep_layers is not None
                     else settings["merge_layers"])
-    result = R.write_report(cohort, output, atlas=atlas, style=style, pages=pages,
-                            figure_width_mm=args.figure_width or settings["figure_width"])
+    try:
+        result = R.write_report(cohort, output, atlas=atlas, style=style, pages=pages,
+                                figure_width_mm=args.figure_width or settings["figure_width"])
+    except (OSError, ValueError) as exc:
+        print("Report failed: {}".format(exc), file=sys.stderr)
+        return 1
     print("Report: {}".format(result.pdf))
     print("{} of {} sessions included ({} tracks).".format(
         result.included, result.listed, len(cohort.tracks)))

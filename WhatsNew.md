@@ -16,6 +16,8 @@
 
 - An unreadable or incompatible replacement atlas leaves the previous cohort, labels and eligibility together.
 
+- Cohort reports publish as complete directories with checksums. Existing folders receive a dated subfolder, keeping earlier runs intact.
+
 ## 2.10.0 — 1 December 2026
 
 - New: cohorts. Gather the built probes of many projects (one per recording

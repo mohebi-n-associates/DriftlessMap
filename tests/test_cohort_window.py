@@ -114,6 +114,7 @@ class CohortWindowTests(unittest.TestCase):
                                    return_value=str(out)), \
                     mock.patch.object(W.QDesktopServices, "openUrl") as opened:
                 window.generate_report()
+            out, = out.iterdir()
             self.assertTrue((out / "cohort_report.pdf").is_file())
             opened.assert_called_once()
             with open(out / "session_key.csv", newline="") as stream:

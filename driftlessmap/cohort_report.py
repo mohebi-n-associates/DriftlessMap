@@ -10,6 +10,7 @@ drawn without anatomy behind the tracks, and say so.
 import csv
 import json
 import os
+import tempfile
 import textwrap
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -19,6 +20,7 @@ import numpy as np
 
 from . import cohort as C
 from .persistence import load_legacy_pickle
+from .provenance import sha256_file
 from .version import __version__
 
 # Categorical slots in fixed order (validated light-mode palette); animals
@@ -831,6 +833,22 @@ def _header(cohort, atlas_name):
 
 def write_report(cohort, folder, atlas=None, style=None, title=None, pages=None,
                  figure_width_mm=None):
+    """Publish a complete directory on the same filesystem, never merge runs."""
+    destination = Path(folder)
+    if destination.is_dir():
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S-%f")
+        destination /= "Cohort " + stamp
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=destination.parent, prefix=".dmap-") as temp:
+        stage = Path(temp) / "report"
+        result = _render_report(cohort, stage, atlas, style, title, pages, figure_width_mm)
+        files = [destination / path.relative_to(stage) for path in result.files]
+        stage.rename(destination)
+    return ReportResult(destination, destination / result.pdf.name, files,
+                        result.included, result.listed, result.notes)
+
+
+def _render_report(cohort, folder, atlas, style, title, pages, figure_width_mm):
     """Write the report of ``cohort`` into ``folder``; a ReportResult.
 
     ``pages`` (names from ``PAGES``) limits the report to those pages; the
@@ -1018,6 +1036,7 @@ def write_report(cohort, folder, atlas=None, style=None, title=None, pages=None,
                  "track_regions.csv", "track_points.csv", "contacts.csv"):
         files.append(folder / name)
     record = {
+        "outputs_sha256": {p.relative_to(folder).as_posix(): sha256_file(p) for p in files},
         "software": {"name": "DriftlessMap", "version": __version__},
         "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "list": str(cohort.source) if cohort.source else None,

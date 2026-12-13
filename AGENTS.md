@@ -57,6 +57,8 @@ or important workflows change.
 
 - CohortWindow.use_atlas stages copied session and track metadata and checks atlas signatures before sharing or installing a volume.
 
+- cohort_report.write_report stages on the destination filesystem and publishes by directory rename. Use ReportResult.folder for the actual path. CLI --check bypasses the folder cache.
+
 ## Undo (2.9.2, fixed in 2.9.3)
 
 The top Undo button and Ctrl/Cmd+Z (`undo_called`) take back the newest of three

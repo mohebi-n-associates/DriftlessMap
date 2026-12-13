@@ -2260,7 +2260,11 @@ track. The 3D view shows the brain surface and the tracks. Colours follow the
 animal (or the session): eight colours in a fixed order. Report figures draw tracks as lines with plain
 ends and vary the line pattern when colours repeat.
 
-**The report.** **Generate report…** asks for a folder and writes:
+**The report.** **Generate report…** creates a dated subfolder inside the
+selected directory. The command line uses the requested path if new and
+a dated subfolder if it already exists. Each run appears only after all files
+are complete. The JSON lists SHA-256 checksums for the PDF, figures and tables.
+The report contains these files:
 
 | File | Contents |
 | --- | --- |
