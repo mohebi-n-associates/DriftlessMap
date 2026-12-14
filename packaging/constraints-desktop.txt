@@ -11,7 +11,7 @@ colorama==0.4.6
 contourpy==1.4.0
 cycler==0.12.1
 fonttools==4.69.1
-idna==3.20
+idna==3.22
 imagecodecs==2026.8.16
 kiwisolver==1.5.1
 macholib==1.16.4
