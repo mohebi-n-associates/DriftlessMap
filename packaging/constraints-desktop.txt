@@ -24,7 +24,7 @@ packaging==26.3
 pandas==3.0.6
 pillow==13.0.0
 Pygments==2.21.0
-pyinstaller-hooks-contrib==2026.10
+pyinstaller-hooks-contrib==2026.11
 pyinstaller==6.22.3
 pynrrd==1.1.4
 PyOpenGL==3.1.10
