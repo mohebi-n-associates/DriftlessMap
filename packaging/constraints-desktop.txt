@@ -20,7 +20,7 @@ natsort==8.4.0
 nibabel==5.4.2
 numpy==2.5.3
 opencv-python-headless==5.1.0.95
-packaging==26.3
+packaging==26.4
 pandas==3.0.6
 pillow==13.0.0
 Pygments==2.21.0
