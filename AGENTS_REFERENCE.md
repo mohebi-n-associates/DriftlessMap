@@ -1,111 +1,13 @@
-# DriftlessMap Agent Guide
+# DriftlessMap agent reference
 
-This is the concise working map for automated contributors. Read this file
-before exploring the repository. Use `rg` to open only the files relevant to
-the task. `AGENTS.md` and `CLAUDE.md` must remain identical; update both in the
-same change whenever architecture, behavior, commands, formats, dependencies,
-or important workflows change.
+Architecture and format detail behind [`AGENTS.md`](AGENTS.md), which says when to read
+each section. Edit entries here in place when the code changes; a version number in an
+entry says when that behaviour arrived.
 
-## Project identity
-
-- Source version and current published release: **DriftlessMap 2.11.0**
-  (12 December 2026; protected saves, cohort verification, report integrity
-  and installation checks). 2.10.0
-  (1 December 2026; cohorts: many projects' built probes in one review window
-  and combined report). 2.9.4
-  (17 November 2026; atlas identity by content, so a project opens with the
-  same atlas processed on another computer). 2.9.3
-  (5 November 2026; multi-step Undo from 2.9.2 with its fixes, and
-  document-owned object state). 2.9.0 (5 November 2026; planning services,
-  solid clearance, responsive jobs and direct pyramid loading). 2.8.8
-  (4 November 2026; Space out). 2.8.7
-  (a prism's tip at its imaging face's bottom left corner). 2.8.6 (4 November 2026; probe planning,
-  `probe_planning_design.md` Phases 1-4, `reviews/2.8.3` R1-R8, planned
-  fibers and prisms (its section 6) and probe hardware (section 7); the owner
-  numbers the probe-planning phases 2.8.0-2.8.3, one feature), published on
-  PyPI and GitHub with 2.8.0-2.8.5. Before it: 2.7.0 (3 November 2026; the
-  first release since 2.0.0, including 2.0.1-2.3.0 and multi-section
-  projects). 2.0.0
-  (29 October 2026) followed the 2.0.0aN previews and 2.0.0rc1-rc16. The owner released it with the
-  `release_validation.md` gates still pending (recorded there as waived); keep
-  recording evidence for them. Later fixes become 2.0.N, features 2.N.0.
-  Never give V2 work 1.x numbers. A version tag starts the release candidate workflow.
-  Publish the GitHub release only after checking the matching candidate.
-  release.yml promotes those bytes to GitHub and PyPI (trusted publishing).
-- Desktop application for histology registration, atlas mapping, probe
-  reconstruction, anatomical annotation, and data export.
-- Python package: `driftlessmap`; GUI: PyQt6 + pyqtgraph/OpenGL.
-- Supported Python: 3.10-3.14. CZI support currently requires 3.10-3.13.
-- OpenCV uses the headless wheel because PyQt6 owns the GUI and Qt plugin
-  runtime; do not reintroduce the GUI OpenCV wheel.
-- DriftlessMap grew out of HERBS, now a legacy project. `ORIGINS.md` (the
-  HERBS legacy note) is the one place describing the connection; HERBS
-  developers are credited as acknowledgements, not authors (package metadata,
-  `CITATION.cff`, `AUTHOR.txt`, `CONTRIBUTORS.md`, About dialog). Keep the
-  HERBS copyright notice in `LICENSE.txt` (MIT condition), and preserve legacy
-  HERBS file compatibility and coordinate field names where documented.
-
-## 2.11.0 launch changes
-
-- `ProjectSnapshot` retains `protected_project`. `protected_project_reason`
-  routes imported, older and portable saves to a separate .dmap. Any
-  `as_copy` save must target a different file, including hard links.
-- `save_cohort` raises OSError on archive failure. `CohortWindow` compares
-  `cohort_payload` with its saved baseline before replacing a cohort.
-  `saved_choices` resolves `ListLine.project` on reload and reopen.
-  Ambiguous project and probe pairs require an explicit selection. Saved
-  label and tick keys include the selected project as well as path and probe.
-  `_before_reload` keeps the previous cohort and cache until Reload finishes.
-- Export all results writes `driftlessmap-export.json` (BULK_MANIFEST).
-  Cohort discovery recognizes older named layouts too. Folder cache version
-  2 retains the marker. `read_exports` rejects unreadable trajectory sets
-  and records conflicting shanks as problems. Contact files remain optional.
-- `CohortWindow.use_atlas` stages session and track metadata and checks
-  atlas signatures before sharing or installing a volume.
-- `ProjectProbe.inputs` captures read-time file stats. Each cohort row can
-  record a `reconstruction_digest`. `write_report` checks included inputs,
-  creates `cohort_share.json` from an allowlist, stages on the destination
-  filesystem and publishes by directory rename. Use `ReportResult.folder`
-  for the actual path. CLI --check bypasses the folder cache.
-- `install_check.check` creates a new example directory for --check-install,
-  optionally with --classic. Check exit status and check.json together.
-
-## Undo (2.9.2, fixed in 2.9.3)
-
-The top Undo button and Ctrl/Cmd+Z (`undo_called`) take back the newest of three
-histories' next steps; Ctrl/Cmd+Shift+Z (`redo_called`) the oldest undone. Every
-step gets a number from `_next_edit_seq`; `next_undo`/`next_redo` compare them
-and name the step (V2 button tooltips).
-- Mapping steps: `TransactionHistory` (10 steps, 500 MB; `Transaction.seq`) via
-  `undoable`. Recording or undoing one clears the per-tool list.
-- Point edits: `transactions.PointHistory` (200 steps) via the `point_action`
-  decorator on probe/cell/contour click and erase handlers. It keeps only
-  `_point_state` (the point lists, never objects or masks): a whole-document
-  snapshot per click (2.9.2) cost ~0.4 s with a 40 MB object and pushed Build
-  out of the 10 mapping steps. Point steps older than a mapping step that left
-  its history are dropped (`TransactionHistory.horizon`, `barrier`;
-  `_drop_points_past_horizon`).
-- Per-tool edits: `action_list`/`action_id` (pencil, eraser, lasso, wand; six
-  post-edit states, entries carry `seq`). `save_current_action` is skipped inside
-  a mapping step or point step. `forget_layer_actions` resets the position only
-  when it removed entries.
-A new edit of any kind clears every redo branch. Section/document transitions
-clear all histories (`_forget_point_history` with each reset). This is not a
-universal undo for view, registration, file or display settings.
-
-## Fast architecture map
+## App, projects and saved state
 
 - `driftlessmap/app.py`: main window, workflow orchestration, menu handlers,
   project/layer/object persistence, atlas and histology loading.
-- `driftlessmap/undo_engine.py`: `UndoEngineMixin` (mixed into `DriftlessMap`)
-  holds the Undo/Redo engine described under Undo above: `point_action`,
-  `undoable`, `_next_edit_seq`, the point history (`POINT_KEYS`,
-  `_record_point_edit`, `_step_points`), the per-tool list
-  (`save_current_action`, `set_undo_redo_data`, `forget_layer_actions`),
-  `next_undo`/`next_redo`, `undo_called`/`redo_called` and
-  `undo_mapping_step`/`redo_mapping_step` (`_step_history`). What a mapping
-  step captures stays in `app.py` (`ATLAS_MARK_KEYS`, `_transaction_state`,
-  `_transaction_signature`, `_restore_transaction_state`).
 - `driftlessmap/project_io.py`: GUI-free project helpers (default working
   data, merging older payloads, input pre-fingerprinting, export file names).
   Atlas kind, path and load fingerprint are committed only through
@@ -148,6 +50,358 @@ universal undo for view, registration, file or display settings.
   above the histology image (one brightness slider per channel through
   `channel_display`); brightness sliders are brighter to the right
   (`slider_brightness`).
+- `driftlessmap/project_session.py`: `ProjectSessionMixin.project_payload` is the
+  shared saved-state collector. `load_project` snapshots the active document and
+  restores it on failure, including its original reader, in-memory atlas and undo
+  history; `ProjectSnapshot` borrows arrays and copies mutable metadata, so rollback
+  never requires the old source files. If restoring widgets also fails, a recovery
+  `.dmap` is written to a reported temporary folder and partial-session saves are
+  disabled until a document is successfully opened. `_restore_project_payload` is the low-level
+  installer; do not call it directly outside loading/recovery.
+- `driftlessmap/state_digest.py`: exact recursive saved-state hashing, reading arrays
+  in chunks and deduplicating shared arrays within each call (never across mutable
+  edits). V2 checks after user input/commands instead of rescanning on idle timer
+  ticks; destructive transitions always check, and check failures count as dirty.
+- `driftlessmap/persistence.py`: safe versioned ZIP format, JSON manifest,
+  NumPy arrays with pickling disabled, streamed portable attachments, and
+  restricted legacy-pickle reader.
+- `driftlessmap/provenance.py`: SHA-256 input identity, relative/absolute path
+  hints, relocation and verification, portable source packing/extraction.
+  An atlas is identified by the data in `ATLAS_CONTENT_FILES` (axes, regions,
+  template, annotation), never by the other `ATLAS_IDENTITY_FILES` (meshes,
+  outlines: display caches that differ between computers; still recorded so
+  older versions open new projects). `verify_reference` on an atlas reference
+  (`_verify_atlas`): cheap existence and `_plausible_size` checks on every
+  content file first, then per file the byte SHA-256, else the record's
+  `content_sha256` (`content_digest`: encoding- and platform-independent, read
+  through the restricted unpickler; recorded by `describe_atlas_path` since
+  2.9.4, `hash_file_and_content` reads once), else for older references the
+  file written again with each of `ATLAS_PICKLE_PROTOCOLS`
+  (`_matches_another_encoding`; exact size and SHA-256 required). 1.4.35
+  changed atlas caches from pickle protocol 4 to 5, which split identical
+  atlases until 2.9.4; `persistence.CACHE_PICKLE_PROTOCOL` is now fixed (never
+  `HIGHEST_PROTOCOL`). `resolve_reference(extra=)` also tries the loaded and
+  last-used atlas folders (`prepare_project_sources`);
+  `atlas_replacement_problem` compares with `verify_reference`, not
+  `references_match` (exact bytes).
+- `document_state.DocumentState.objects` is the canonical GUI-free ObjectState.
+  It owns object columns, creation/deletion, selection, IDs and the next-ID counter.
+  ObjectControl's old attributes delegate to it; project collection and history
+  read the model. Optional obj_id/obj_count payload fields preserve identities;
+  legacy/invalid IDs keep generated identities. Arrays are borrowed in payloads.
+  Transaction signatures exclude identity bookkeeping; unchanged rebuilds restore
+  their original IDs/counter so they neither add an undo step nor dirty the model.
+  `export_workflow.export_all_results` owns export orchestration through the
+  engine's application operations; the main-window method is an adapter.
+  History pack/unpack deduplicate array identity within each call, never across
+  snapshots; budget accounting counts each retained array once.
+
+## Undo
+
+The top Undo button and Ctrl/Cmd+Z (`undo_called`) take back the newest of three
+histories' next steps; Ctrl/Cmd+Shift+Z (`redo_called`) the oldest undone. Every
+step gets a number from `_next_edit_seq`; `next_undo`/`next_redo` compare them
+and name the step (V2 button tooltips).
+- Mapping steps: `TransactionHistory` (10 steps, 500 MB; `Transaction.seq`) via
+  `undoable`. Recording or undoing one clears the per-tool list.
+- Point edits: `transactions.PointHistory` (200 steps) via the `point_action`
+  decorator on probe/cell/contour click and erase handlers. It keeps only
+  `_point_state` (the point lists, never objects or masks): a whole-document
+  snapshot per click (2.9.2) cost ~0.4 s with a 40 MB object and pushed Build
+  out of the 10 mapping steps. Point steps older than a mapping step that left
+  its history are dropped (`TransactionHistory.horizon`, `barrier`;
+  `_drop_points_past_horizon`).
+- Per-tool edits: `action_list`/`action_id` (pencil, eraser, lasso, wand; six
+  post-edit states, entries carry `seq`). `save_current_action` is skipped inside
+  a mapping step or point step. `forget_layer_actions` resets the position only
+  when it removed entries.
+A new edit of any kind clears every redo branch. Section/document transitions
+clear all histories (`_forget_point_history` with each reset). This is not a
+universal undo for view, registration, file or display settings.
+
+- `driftlessmap/undo_engine.py`: `UndoEngineMixin` (mixed into `DriftlessMap`)
+  holds the Undo/Redo engine described under Undo above: `point_action`,
+  `undoable`, `_next_edit_seq`, the point history (`POINT_KEYS`,
+  `_record_point_edit`, `_step_points`), the per-tool list
+  (`save_current_action`, `set_undo_redo_data`, `forget_layer_actions`),
+  `next_undo`/`next_redo`, `undo_called`/`redo_called` and
+  `undo_mapping_step`/`redo_mapping_step` (`_step_history`). What a mapping
+  step captures stays in `app.py` (`ATLAS_MARK_KEYS`, `_transaction_state`,
+  `_transaction_signature`, `_restore_transaction_state`).
+
+## Images, atlases and matching
+
+- `driftlessmap/image_reader.py`: conventional, TIFF, folder, and embedded
+  active-raster readers. TIFF axes beyond C and the paged axis are read at
+  the plane in `plane_selection` (saved in `img_ctrl_data`; default first
+  plane); `DriftlessMap.select_image_planes` re-reads the section.
+  Unnamed channels whose colours the file stores (ImageJ LUTs, OME Color)
+  are named after those colours (`channel_names_from_colors`); otherwise the
+  1.x positional names apply.
+  Pyramidal single-plane TIFFs (`has_levels`) are read at a stored level
+  chosen by the Scale slider, recorded through the saved `image_scale`. `czi_reader.py` handles optional CZI input.
+  Pixel size: readers set `scaling_val` (um per full-resolution pixel; TIFF via
+  `tiff_pixel_size_um`: OME, ImageJ unit, centimetre tags, inch only below
+  20 um; `valid_pixel_size` bounds it). `ImageView.pixel_size_um()` divides the
+  file's or user-entered size (`pixel_size_override`, saved as optional
+  `img_ctrl_data["pixel_size_um"]`, `DriftlessMap.ask_pixel_size`,
+  `pixel_size_dialog.py`, Image > Pixel Size) by the read scale; the ruler and
+  `scale_bar.ScaleBar` (histology, atlas views by `vox_size_um`, slice atlas by
+  its calibrated width) use it.
+- `driftlessmap/image_view.py`: image scene/page/channel/LUT state.
+  For a constant channel, `utils.gamma_line` uses the white threshold at
+  the shared endpoint without interpolation. Channel `ImageItem`s (`image_stacks.py`) use `autoDownsample` and additive blending
+  for all 16 channels. In the V2 Section step the brightness, contrast, Min,
+  Max, Gamma, Auto and Reset controls act on the rows ticked under Adjust,
+  which follow Show until the user ticks them (reset for a new section).
+  `V2Window` re-evens the view splitter (`_balance_views`, deferred one
+  event-loop pass) whenever the set of visible view frames changes, including
+  layouts the engine switches itself (loading an atlas or a section).
+  Focus mode (`view.focus`, Ctrl+Shift+F, header Focus button,
+  `V2Window.toggle_focus`) hides both side columns through the View menu's
+  Show task column / Show objects and layers items.
+- `driftlessmap/atlas_matching.py`: GUI-free suggestion of the atlas plane,
+  orientation and slice that match a histology section (silhouette search on
+  slices exactly as `AtlasView` displays them). Coronal/horizontal matches are
+  ambiguous up to a left-right mirror; the user chooses the side, which the
+  dialog names anatomically (`animal_right_edge`, `sagittal_side`; positive
+  ML is the animal's right). The user names the section plane
+  (`planes=`, `planes_for`, `plane_from_name`; `DriftlessMap.ask_section_plane`,
+  V2 Match step Section plane): outlines are compared without physical size, so
+  planes are confused. `suggest_sections` searches a copy sampled by
+  `search_factor` (at most `SEARCH_MAX_SIDE` voxels per side) and refines
+  each suggested page at full resolution (`_refine_page`); suggested and
+  candidate indexes are always full-resolution pages. `tissue_mask` and
+  `histology_gray` detect brightfield sections (`bright_background`),
+  flatten their illumination (`_absorbance`) and present tissue bright on
+  black, as the atlas template is; auto-registration shares them.
+  Coronal/sagittal sections stay upright unless another orientation's outline
+  is better by `UPRIGHT_OUTLINE_MARGIN`; mirror pairs resolve to the
+  unflipped form (`preferred_form`); `plane_candidates[0]` carries the chosen
+  orientation, which the dialog shows and applies. Otherwise orientations
+  within `ORIENTATION_MARGIN` of the best outline are compared
+  by internal anatomy (`orientation_contenders`, `choose_orientation`) on
+  every few pages, with a preference for upright ones; depth is ranked in two
+  passes (`DEPTH_PAGES` pages, then page by page around the best
+  `DEPTH_NEIGHBOURHOODS`). While the coronal page slider is dragged,
+  `AtlasView` draws a sampled preview page (`PREVIEW_MAX_SIDE`) at most every
+  `DRAG_UPDATE_DELAY_MS` (a throttle, not a debounce) and the full page on
+  release (`PageController.sig_page_settled`); coronal pages are strided in
+  memory, so each is copied out of the volume once before display.
+  With `voxel_um` (the app passes the atlas voxel size and
+  `ImageView.pixel_size_um()`), depth, tilt and page refinement place the
+  section inside each slice (`PhysicalSection.place`: physical size up to
+  `FIT_LIMITS` shrinkage/flattening, capped outline distance
+  `OUTLINE_REACH_UM`, `OUTSIDE_WEIGHT`; coarse grid then coordinate
+  refinement), which copes with partial sections; without a pixel size it is
+  sized to each slice's width (`UNKNOWN_*`, `report.size_known` False caps
+  confidence at medium). Without `voxel_um` the old `NormalisedSection`
+  (outlines scaled to fill one box) is used. `Suggestion.fit_scale` is atlas /
+  section size. The app asks for a missing pixel size first
+  (`ImageView.pixel_size_declined` after "I don't know").
+  `confidence(suggestion, report, voxel_um)` rates each candidate high/medium/low
+  from template-edge agreement (`CONFIDENT_ANATOMY`/`FAIR_ANATOMY`), the span of
+  near-equal depths (`report.depth_span`, `DEPTH_TIE`) and the plane margin;
+  thresholds come from atlas-cut sections, not yet real ones.
+  `confidence_points` gives the same judgement as 0-100 (each criterion's
+  fair threshold 50, confident 80; the weakest wins). `PhysicalSection.measure`
+  weights the anatomy agreements by the share of the section's tissue inside
+  the slice's brain, so edge slices holding a sliver of brain cannot win.
+  V2 Match step: `state.sagittal_hemisphere` (side and mm from the midline,
+  `origin_3d[0]`), `MatchPanel.show_other_hemisphere` (`mirrored_index`), and
+  a warning when `hemisphere_from_name` disagrees with the page shown.
+  `section_suggestion_dialog.py` shows ranked candidates for confirmation and
+  `DriftlessMap.apply_section_suggestion` sets the view, page, tilt and
+  histology orientation. Tilted matches use `tilted_slice`, which must stay
+  identical to `AtlasView.rotate_*_current_slice`.
+- `driftlessmap/atlas_loader.py`, `atlas_view.py`, `atlas_transform.py`:
+  processed atlas loading, display, coordinate transforms.
+- `driftlessmap/rat_atlases.py` (GUI-free): the downloadable rat atlases,
+  `WAXHOLM` (NITRC v4.01 annotation zip with its `.ilf` hierarchy, T2* and
+  mask v1.01; NITRC needs `i_agree`, which the dialog asks the user for) and
+  `SWC_FEMALE_RAT` (BrainGlobe `whs_sd_swc_female_rat_39um`, converted from
+  `asr` to WHS RAS order by `brainglobe_to_whs`; its annotation equals WHS
+  v4.01 where labelled). Both share WHS grid, Bregma/Lambda and region IDs.
+  Files are pinned by SHA-256. `PREPARE[key]` writes the template,
+  annotation and `atlas_labels.pkl` (`label_info_from_ilf` /
+  `label_info_from_brainglobe`) before the shared processing; the worker
+  then writes `atlas_axis_info.pkl` (`waxholm_axis_info`: identity, as the
+  Atlas Processor gives for RAS), which probe builds and cell points need.
+  `atlas_downloader.AtlasDownloader(atlas=...)` is the 1.x dialog;
+  `v2/rat_download_dialog.RatAtlasDownloadDialog` rebuilds its layout.
+  `download_utils` serialises manifest writes (parallel downloads).
+- `driftlessmap/region_colors.py` (GUI-free): `AtlasView.set_data` passes
+  `label_info` through `distinct_region_colors`, which finds touching areas in
+  the label volume (sampled every `STEP` voxels) and moves an area whose colour
+  is within `MIN_DIFFERENCE` (CIE76) of a touching one to the nearest colour
+  clear of all of them, larger areas first. Areas are a label plus descendants
+  of the same colour (layers). `label_info["atlas_color"]` keeps the atlas's
+  own colours; `color` (label tree defaults, LUTs, meshes, probe exports) holds
+  the new ones. Landmark dots default to red (`toolbox.LANDMARK_COLOR`; saved
+  old gray defaults open red).
+
+## Registration and mapping
+
+- `driftlessmap/registration_input.py`: GUI-free registration-input recipe
+  (Legacy = unchanged raw image, 1.6 behaviour; or explicit channels, each
+  percentile-normalised (percentiles from a grid sample of
+  `PERCENTILE_SAMPLE` pixels) and averaged into one analysis plane). Display
+  settings never enter it. `DriftlessMap.registration_section()` applies it
+  for Suggest Atlas Section and Propose Landmarks; a new multichannel image
+  has no recipe until the user chooses (`registration_channels_dialog.py`).
+- `driftlessmap/registration_review.py`: human review of the current
+  registration, tied to a fingerprint of landmarks, frame points, plane, page,
+  tilt, image size, triangle connectivity and, for multi-page/scene/plane
+  files only, the shown part (`image_reader.source_selection`, carried by
+  `EmbeddedImageReader` when the original is missing); any change makes it lapse. Fingerprint
+  content version 2 (2.0.0a26) deliberately invalidates older review fingerprints;
+  old results remain loadable. Mapping records of the loaded section whose stored
+  fingerprint is the pre-a26 one for the unchanged registration are restamped on
+  load (`_migrate_mapping_fingerprints`), so they stay current. Unusable saved probe
+  planning warns and the project still opens. Pre-schema-3 work is
+  "not recorded", never "reviewed". Saved as `registration_review`.
+- `driftlessmap/auto_registration.py`: SimpleITK registration (moment-based
+  affine on silhouettes, then a B-spline on intensities with Mattes MI over
+  every masked pixel, smoothed at each level by `BSPLINE_SMOOTHING`; random
+  sampling made results seed- and platform-dependent, and multithreaded ITK
+  made them run-dependent, so the fits run on one ITK thread
+  (`_single_itk_thread`; running them in parallel threads was not exact);
+  sections are analysed on
+  a copy of at most `ANALYSIS_MAX_SIDE` pixels, `_analysis_copy`, with
+  physical space kept in section pixels) that
+  proposes atlas-to-histology landmark pairs in DriftlessMap pixel-edge
+  coordinates. The B-spline is fitted once per `BSPLINE_SAMPLINGS` grid of the
+  section; each control point keeps the mean displacement, scaled down to
+  zero as the fits disagree by `BSPLINE_AGREEMENT` of the control spacing (a
+  single fit moved up to 0.8 mm with the analysis size). It is kept only if
+  it improves the intensity match without degrading the outline. Up to 10 landmarks are suggested:
+  outline tips/notches (skipping image-edge cuts and label-only outline) and
+  internal edges scored by local agreement between atlas and resampled
+  section edges, so single-image edges are never chosen.
+- `driftlessmap/triangulation.py`: deterministic piecewise-affine registration,
+  topology, validation, transforms, and warping.
+- `driftlessmap/mapping_records.py` and `transactions.py`: Phase 3 (see
+  `phase3_mapping_design.md`). `MappingLedger` keeps one record per mapped
+  unit (section, kind, probe) with the kept section marks and the
+  registration fingerprint. `DriftlessMap.transform_accept(probe=...)`
+  records each mapped kind; `make_pieces_of(kind)` gives parts their
+  `(unit, revision)` origin (object control `obj_derivation`) and replaces
+  earlier parts of the same unit; `atlas_mark_origin` ties atlas marks to
+  their record until they are edited. `update_mapping(unit)` re-maps one
+  unit's kept marks without touching other live marks; `edit_mapped_marks`
+  returns them to the section; merges call `_drop_superseded_pieces`.
+  `remove_mapping(unit)` forgets a record and deletes its parts and unmade
+  atlas marks, first taking apart built objects that contain one
+  (`_delete_results_of`, so a rebuild cannot bring the part back); mapping
+  marks that were returned for editing and then all deleted
+  (`cleared_edit`) removes the mapping the same way, also from
+  `map_implant` and `ProbeBook.add_section`.
+  `TransactionHistory` (10 steps, 500 MB, compressed masks) backs
+  `DriftlessMap.undoable(label)`, which records only the outermost action
+  (wrap new mapping, part or build entry points in it), and
+  `undo_mapping_step` / `redo_mapping_step`. Undo and redo share the memory budget;
+  unrecordable mutations clear both stacks as a history barrier. Transaction
+  signatures hash actual object/source contents, so rebuilding under the same
+  name is undoable; the packer borrows state and copies it once.
+- `driftlessmap/landmarks.py`: `LandmarkModel` owns paired landmark lists,
+  topology, the cached registration and label items (the `DriftlessMap`
+  attributes of the same names delegate to it), plus `.dmaptri` validation.
+  `fit_frame` places the frame (corner and side points) from a per-axis
+  scale/offset fit of the pairs, inside both images (`FRAME_MIN_PAIRS`,
+  `FRAME_MIN_SPREAD`); `DriftlessMap.fit_frame_to_landmarks` applies it after
+  landmarks are proposed, added, moved or deleted and for Match Boundaries,
+  never on load (a saved frame is part of the registration fingerprint).
+
+## Implants, probes and objects
+
+- `driftlessmap/implants.py` (GUI-free) and `implant_engine.py`: optical
+  fibers and microprisms (`implants_design.md`). `ImplantBook` holds the
+  implants (id, name, kind, validated specs, colour); `fit_fiber` /
+  `fit_prism` fit a cylinder / block to mapped outlines (Bregma-relative
+  voxels: ML right, AP anterior, DV dorsal) and return a report (fiber tip;
+  prism bottom DV and medial, lateral, centre and face ML; regions;
+  stereotaxic estimate; warnings). `ImplantEngineMixin` (mixed into
+  `DriftlessMap`) keeps `implant_outlines` for the loaded section;
+  `map_implant` resamples the polygon, maps it, records it as kind
+  `fiber`/`prism` (the record's `probe` field holds the implant id) and makes
+  the section's part at once (`"<name> - piece"`, data carries
+  `implant_id`); `build_implant` fits all parts into `merged fiber` /
+  `merged prism`. Implants and live outlines are saved in the project and in
+  undo transactions. `implant_overlay.ImplantOverlay` (created by the engine)
+  outlines each visible built fiber/prism on the atlas views where the shown
+  slice cuts its fitted model (`implants.model_section`, slices mapped with
+  `AtlasView.get_*_3d`); `show_implant_on_atlas` moves the pages to the tip.
+  V2: `v2/implant_card.py` and `v2/outline_editor.py`
+  (draw, Propose by flood fill inside the brain envelope, tip/bottom point).
+  Unfinished outlines belong to their section (`OutlineEditor.follow_section`
+  parks them in `drafts`; saved in `interface_state` with their section id).
+  Undo help: `v2/widgets.undo_help()` (native shortcut text via `keys`) is
+  the tooltip text for Mark track, Map this section, Build and Delete; only
+  ways verified by tests are named (Ctrl+Z removes the last probe point).
+  Probes are listed in the same Implants card but stay on the named-probe
+  path: selecting one shows `v2/probe_card.ProbeControls`. The implant table
+  adds a summary row per built probe (`probe_csv_row`). `implant_build_status` compares
+  the retained report specs to the current implant specs; mismatches are out of date
+  in the UI and exports until rebuilt. The implant CSV includes a `status` column.
+  `DriftlessMap.out_of_date_reason(index)` names why an object is out of date
+  (changed implant settings; the section, by name, mapped again or whose
+  registration changed) and the fix; export messages and the V2 Results
+  status use it (`out_of_date_lines`).
+  `DriftlessMap.export_all_results(folder)` (Results > Export all results)
+  writes a project copy (`save_project_called(path=, as_copy=True)` leaves
+  the current project file and references alone), every built object, probe
+  localisation CSVs, the implant table and layers into one folder.
+  Projects reopen where the user left off: the engine saves
+  `interface_state` (`project_io.clean_interface_state`; plain JSON, optional,
+  `{}` for older files) from `interface_state_provider` and hands it to
+  `on_project_loaded`; V2 fills it with `V2Window.leave_state` / `resume`
+  (step, view, `ImplantCard.leave_state`: selection, `ProbeBook.state`,
+  Mark track, an outline being drawn). Point layers are read through
+  `project_io.layer_points` / `plot_points`, so an empty layer (formerly
+  saved as `[None, None]`) saves and reopens.
+- `driftlessmap/probe_utiles.py`, `probe_reconstruction.py`, `probe_csv.py`:
+  probe geometry, mapping, reconstruction schema, and exports. Planned shank
+  offsets are probe-frame x (across the probe) and y (face normal);
+  `get_center_lines` turns them by the site face, and the preview uses the
+  same mapping (`shank_plane_offsets`); never swap x and y for a face.
+- `driftlessmap/object_control.py`: object pieces/merged objects, visualization,
+  and information dialogs.
+
+## Sections
+
+- `driftlessmap/sections.py` (GUI-free) and `section_engine.py`: multi-section
+  projects (`multi_section_design.md`, released in 2.4.0). V2 Project step **Sections** card
+  (`ProjectPanel.refresh_sections`), classic File > Sections…
+  (`sections_dialog.py`); `export_sections` writes each section's working
+  TIFF, landmark CSV and `sections.json` for Export all results.
+  `SECTION_FIELDS` / `section_fields` split the payload into document and
+  section fields (`atlas_control` is a section's only with a volume atlas).
+  `SectionBook` lists the sections in order; the open one lives in the engine
+  (`sections.active_id` follows `section_id`, `sync_sections`), the others are
+  `SectionEntry`s whose large arrays `SpillCache` keeps as content-addressed
+  copy-on-write `.npy` memmaps. `load_image` adds a section
+  (`begin_new_section` / `finish_new_section`); direct `load_single_image_file`
+  calls re-read the open one. `switch_section` installs document fields plus
+  the target's fields through `ProjectSnapshot.restore` (rollback on failure)
+  with `keep_atlas` (the volume is not re-set) and restores the section's own
+  `section_id`; a missing or changed source opens its embedded raster.
+  `remove_section(delete_results=)`. Saving writes every section
+  (`sections_for_save`, fingerprints and packing off the GUI thread); opening
+  rebuilds the book (`restore_sections`: invalid stored sections are left out
+  and named) and finds a stored section's source through its provenance, or
+  its packed portable source, when it is opened. `sections_index` (cached
+  per-entry digests) is the payload's `sections` for change detection.
+  `sections_without_image` lists mapped sections with no stored section.
+  A stored section's `summary["registration"]` is its registration
+  fingerprint when put away (`section_summary`); `stored_registrations` feeds
+  it to `MappingRecord.status` / `derivation_status`, so a section changed
+  after mapping stays out of date while another section is open. A stored
+  section without one (saved before 2.5.3, or invalid) gives UNVERIFIED ("not
+  verified"; `unverified_reason`, Results, exports), never current; sections
+  no longer in the project stay OTHER_SECTION.
+
+## Probe planning
+
 - `driftlessmap/probe_plans.py` (GUI-free) and `probe_plan_engine.py`:
   planned probes as poses (`probe_planning_design.md`; Phase 1 in 2.8.0).
   `ProbePlan` holds the tip (Bregma-relative um: ML right +, AP anterior +,
@@ -286,6 +540,9 @@ universal undo for view, registration, file or display settings.
   TIFFReader accepts an initial scale, selecting single-plane pyramid levels
   before decoding. Region surfaces are calculated in a worker, installed in Qt
   on the GUI thread. PyQt6 6.12.0 is excluded for malformed typing stubs.
+
+## Cohorts and reports
+
 - 2.10.0 cohorts (GUI-free `cohort.py`, `cohort_report.py`, `cohort_cli.py`;
   V2 `v2/cohort_window.CohortWindow`): many projects' built probes, one per
   session, read with `load_driftlessmap_file(keys=PROJECT_FIELDS)` (only those
@@ -351,325 +608,34 @@ universal undo for view, registration, file or display settings.
   path))` (`v2.opened_path`, `V2Window.open_project_path`,
   `DriftlessMap.open_project_file`). Commands `cohort.new`, `cohort.projects`,
   `cohort.open`; start screen "Compare sessions". matplotlib is a dependency.
-- `driftlessmap/project_session.py`: `ProjectSessionMixin.project_payload` is the
-  shared saved-state collector. `load_project` snapshots the active document and
-  restores it on failure, including its original reader, in-memory atlas and undo
-  history; `ProjectSnapshot` borrows arrays and copies mutable metadata, so rollback
-  never requires the old source files. If restoring widgets also fails, a recovery
-  `.dmap` is written to a reported temporary folder and partial-session saves are
-  disabled until a document is successfully opened. `_restore_project_payload` is the low-level
-  installer; do not call it directly outside loading/recovery.
-- `driftlessmap/state_digest.py`: exact recursive saved-state hashing, reading arrays
-  in chunks and deduplicating shared arrays within each call (never across mutable
-  edits). V2 checks after user input/commands instead of rescanning on idle timer
-  ticks; destructive transitions always check, and check failures count as dirty.
-- `driftlessmap/persistence.py`: safe versioned ZIP format, JSON manifest,
-  NumPy arrays with pickling disabled, streamed portable attachments, and
-  restricted legacy-pickle reader.
-- `driftlessmap/provenance.py`: SHA-256 input identity, relative/absolute path
-  hints, relocation and verification, portable source packing/extraction.
-  An atlas is identified by the data in `ATLAS_CONTENT_FILES` (axes, regions,
-  template, annotation), never by the other `ATLAS_IDENTITY_FILES` (meshes,
-  outlines: display caches that differ between computers; still recorded so
-  older versions open new projects). `verify_reference` on an atlas reference
-  (`_verify_atlas`): cheap existence and `_plausible_size` checks on every
-  content file first, then per file the byte SHA-256, else the record's
-  `content_sha256` (`content_digest`: encoding- and platform-independent, read
-  through the restricted unpickler; recorded by `describe_atlas_path` since
-  2.9.4, `hash_file_and_content` reads once), else for older references the
-  file written again with each of `ATLAS_PICKLE_PROTOCOLS`
-  (`_matches_another_encoding`; exact size and SHA-256 required). 1.4.35
-  changed atlas caches from pickle protocol 4 to 5, which split identical
-  atlases until 2.9.4; `persistence.CACHE_PICKLE_PROTOCOL` is now fixed (never
-  `HIGHEST_PROTOCOL`). `resolve_reference(extra=)` also tries the loaded and
-  last-used atlas folders (`prepare_project_sources`);
-  `atlas_replacement_problem` compares with `verify_reference`, not
-  `references_match` (exact bytes).
-- `driftlessmap/image_reader.py`: conventional, TIFF, folder, and embedded
-  active-raster readers. TIFF axes beyond C and the paged axis are read at
-  the plane in `plane_selection` (saved in `img_ctrl_data`; default first
-  plane); `DriftlessMap.select_image_planes` re-reads the section.
-  Unnamed channels whose colours the file stores (ImageJ LUTs, OME Color)
-  are named after those colours (`channel_names_from_colors`); otherwise the
-  1.x positional names apply.
-  Pyramidal single-plane TIFFs (`has_levels`) are read at a stored level
-  chosen by the Scale slider, recorded through the saved `image_scale`. `czi_reader.py` handles optional CZI input.
-  Pixel size: readers set `scaling_val` (um per full-resolution pixel; TIFF via
-  `tiff_pixel_size_um`: OME, ImageJ unit, centimetre tags, inch only below
-  20 um; `valid_pixel_size` bounds it). `ImageView.pixel_size_um()` divides the
-  file's or user-entered size (`pixel_size_override`, saved as optional
-  `img_ctrl_data["pixel_size_um"]`, `DriftlessMap.ask_pixel_size`,
-  `pixel_size_dialog.py`, Image > Pixel Size) by the read scale; the ruler and
-  `scale_bar.ScaleBar` (histology, atlas views by `vox_size_um`, slice atlas by
-  its calibrated width) use it.
-- `driftlessmap/image_view.py`: image scene/page/channel/LUT state.
-  For a constant channel, `utils.gamma_line` uses the white threshold at
-  the shared endpoint without interpolation. Channel `ImageItem`s (`image_stacks.py`) use `autoDownsample` and additive blending
-  for all 16 channels. In the V2 Section step the brightness, contrast, Min,
-  Max, Gamma, Auto and Reset controls act on the rows ticked under Adjust,
-  which follow Show until the user ticks them (reset for a new section).
-  `V2Window` re-evens the view splitter (`_balance_views`, deferred one
-  event-loop pass) whenever the set of visible view frames changes, including
-  layouts the engine switches itself (loading an atlas or a section).
-  Focus mode (`view.focus`, Ctrl+Shift+F, header Focus button,
-  `V2Window.toggle_focus`) hides both side columns through the View menu's
-  Show task column / Show objects and layers items.
-- `driftlessmap/atlas_matching.py`: GUI-free suggestion of the atlas plane,
-  orientation and slice that match a histology section (silhouette search on
-  slices exactly as `AtlasView` displays them). Coronal/horizontal matches are
-  ambiguous up to a left-right mirror; the user chooses the side, which the
-  dialog names anatomically (`animal_right_edge`, `sagittal_side`; positive
-  ML is the animal's right). The user names the section plane
-  (`planes=`, `planes_for`, `plane_from_name`; `DriftlessMap.ask_section_plane`,
-  V2 Match step Section plane): outlines are compared without physical size, so
-  planes are confused. `suggest_sections` searches a copy sampled by
-  `search_factor` (at most `SEARCH_MAX_SIDE` voxels per side) and refines
-  each suggested page at full resolution (`_refine_page`); suggested and
-  candidate indexes are always full-resolution pages. `tissue_mask` and
-  `histology_gray` detect brightfield sections (`bright_background`),
-  flatten their illumination (`_absorbance`) and present tissue bright on
-  black, as the atlas template is; auto-registration shares them.
-  Coronal/sagittal sections stay upright unless another orientation's outline
-  is better by `UPRIGHT_OUTLINE_MARGIN`; mirror pairs resolve to the
-  unflipped form (`preferred_form`); `plane_candidates[0]` carries the chosen
-  orientation, which the dialog shows and applies. Otherwise orientations
-  within `ORIENTATION_MARGIN` of the best outline are compared
-  by internal anatomy (`orientation_contenders`, `choose_orientation`) on
-  every few pages, with a preference for upright ones; depth is ranked in two
-  passes (`DEPTH_PAGES` pages, then page by page around the best
-  `DEPTH_NEIGHBOURHOODS`). While the coronal page slider is dragged,
-  `AtlasView` draws a sampled preview page (`PREVIEW_MAX_SIDE`) at most every
-  `DRAG_UPDATE_DELAY_MS` (a throttle, not a debounce) and the full page on
-  release (`PageController.sig_page_settled`); coronal pages are strided in
-  memory, so each is copied out of the volume once before display.
-  With `voxel_um` (the app passes the atlas voxel size and
-  `ImageView.pixel_size_um()`), depth, tilt and page refinement place the
-  section inside each slice (`PhysicalSection.place`: physical size up to
-  `FIT_LIMITS` shrinkage/flattening, capped outline distance
-  `OUTLINE_REACH_UM`, `OUTSIDE_WEIGHT`; coarse grid then coordinate
-  refinement), which copes with partial sections; without a pixel size it is
-  sized to each slice's width (`UNKNOWN_*`, `report.size_known` False caps
-  confidence at medium). Without `voxel_um` the old `NormalisedSection`
-  (outlines scaled to fill one box) is used. `Suggestion.fit_scale` is atlas /
-  section size. The app asks for a missing pixel size first
-  (`ImageView.pixel_size_declined` after "I don't know").
-  `confidence(suggestion, report, voxel_um)` rates each candidate high/medium/low
-  from template-edge agreement (`CONFIDENT_ANATOMY`/`FAIR_ANATOMY`), the span of
-  near-equal depths (`report.depth_span`, `DEPTH_TIE`) and the plane margin;
-  thresholds come from atlas-cut sections, not yet real ones.
-  `confidence_points` gives the same judgement as 0-100 (each criterion's
-  fair threshold 50, confident 80; the weakest wins). `PhysicalSection.measure`
-  weights the anatomy agreements by the share of the section's tissue inside
-  the slice's brain, so edge slices holding a sliver of brain cannot win.
-  V2 Match step: `state.sagittal_hemisphere` (side and mm from the midline,
-  `origin_3d[0]`), `MatchPanel.show_other_hemisphere` (`mirrored_index`), and
-  a warning when `hemisphere_from_name` disagrees with the page shown.
-  `section_suggestion_dialog.py` shows ranked candidates for confirmation and
-  `DriftlessMap.apply_section_suggestion` sets the view, page, tilt and
-  histology orientation. Tilted matches use `tilted_slice`, which must stay
-  identical to `AtlasView.rotate_*_current_slice`.
-- `driftlessmap/registration_input.py`: GUI-free registration-input recipe
-  (Legacy = unchanged raw image, 1.6 behaviour; or explicit channels, each
-  percentile-normalised (percentiles from a grid sample of
-  `PERCENTILE_SAMPLE` pixels) and averaged into one analysis plane). Display
-  settings never enter it. `DriftlessMap.registration_section()` applies it
-  for Suggest Atlas Section and Propose Landmarks; a new multichannel image
-  has no recipe until the user chooses (`registration_channels_dialog.py`).
-- `driftlessmap/registration_review.py`: human review of the current
-  registration, tied to a fingerprint of landmarks, frame points, plane, page,
-  tilt, image size, triangle connectivity and, for multi-page/scene/plane
-  files only, the shown part (`image_reader.source_selection`, carried by
-  `EmbeddedImageReader` when the original is missing); any change makes it lapse. Fingerprint
-  content version 2 (2.0.0a26) deliberately invalidates older review fingerprints;
-  old results remain loadable. Mapping records of the loaded section whose stored
-  fingerprint is the pre-a26 one for the unchanged registration are restamped on
-  load (`_migrate_mapping_fingerprints`), so they stay current. Unusable saved probe
-  planning warns and the project still opens. Pre-schema-3 work is
-  "not recorded", never "reviewed". Saved as `registration_review`.
-- `driftlessmap/auto_registration.py`: SimpleITK registration (moment-based
-  affine on silhouettes, then a B-spline on intensities with Mattes MI over
-  every masked pixel, smoothed at each level by `BSPLINE_SMOOTHING`; random
-  sampling made results seed- and platform-dependent, and multithreaded ITK
-  made them run-dependent, so the fits run on one ITK thread
-  (`_single_itk_thread`; running them in parallel threads was not exact);
-  sections are analysed on
-  a copy of at most `ANALYSIS_MAX_SIDE` pixels, `_analysis_copy`, with
-  physical space kept in section pixels) that
-  proposes atlas-to-histology landmark pairs in DriftlessMap pixel-edge
-  coordinates. The B-spline is fitted once per `BSPLINE_SAMPLINGS` grid of the
-  section; each control point keeps the mean displacement, scaled down to
-  zero as the fits disagree by `BSPLINE_AGREEMENT` of the control spacing (a
-  single fit moved up to 0.8 mm with the analysis size). It is kept only if
-  it improves the intensity match without degrading the outline. Up to 10 landmarks are suggested:
-  outline tips/notches (skipping image-edge cuts and label-only outline) and
-  internal edges scored by local agreement between atlas and resampled
-  section edges, so single-image edges are never chosen.
-- `driftlessmap/atlas_loader.py`, `atlas_view.py`, `atlas_transform.py`:
-  processed atlas loading, display, coordinate transforms.
-- `driftlessmap/rat_atlases.py` (GUI-free): the downloadable rat atlases,
-  `WAXHOLM` (NITRC v4.01 annotation zip with its `.ilf` hierarchy, T2* and
-  mask v1.01; NITRC needs `i_agree`, which the dialog asks the user for) and
-  `SWC_FEMALE_RAT` (BrainGlobe `whs_sd_swc_female_rat_39um`, converted from
-  `asr` to WHS RAS order by `brainglobe_to_whs`; its annotation equals WHS
-  v4.01 where labelled). Both share WHS grid, Bregma/Lambda and region IDs.
-  Files are pinned by SHA-256. `PREPARE[key]` writes the template,
-  annotation and `atlas_labels.pkl` (`label_info_from_ilf` /
-  `label_info_from_brainglobe`) before the shared processing; the worker
-  then writes `atlas_axis_info.pkl` (`waxholm_axis_info`: identity, as the
-  Atlas Processor gives for RAS), which probe builds and cell points need.
-  `atlas_downloader.AtlasDownloader(atlas=...)` is the 1.x dialog;
-  `v2/rat_download_dialog.RatAtlasDownloadDialog` rebuilds its layout.
-  `download_utils` serialises manifest writes (parallel downloads).
-- `driftlessmap/region_colors.py` (GUI-free): `AtlasView.set_data` passes
-  `label_info` through `distinct_region_colors`, which finds touching areas in
-  the label volume (sampled every `STEP` voxels) and moves an area whose colour
-  is within `MIN_DIFFERENCE` (CIE76) of a touching one to the nearest colour
-  clear of all of them, larger areas first. Areas are a label plus descendants
-  of the same colour (layers). `label_info["atlas_color"]` keeps the atlas's
-  own colours; `color` (label tree defaults, LUTs, meshes, probe exports) holds
-  the new ones. Landmark dots default to red (`toolbox.LANDMARK_COLOR`; saved
-  old gray defaults open red).
-- `driftlessmap/triangulation.py`: deterministic piecewise-affine registration,
-  topology, validation, transforms, and warping.
-- `driftlessmap/mapping_records.py` and `transactions.py`: Phase 3 (see
-  `phase3_mapping_design.md`). `MappingLedger` keeps one record per mapped
-  unit (section, kind, probe) with the kept section marks and the
-  registration fingerprint. `DriftlessMap.transform_accept(probe=...)`
-  records each mapped kind; `make_pieces_of(kind)` gives parts their
-  `(unit, revision)` origin (object control `obj_derivation`) and replaces
-  earlier parts of the same unit; `atlas_mark_origin` ties atlas marks to
-  their record until they are edited. `update_mapping(unit)` re-maps one
-  unit's kept marks without touching other live marks; `edit_mapped_marks`
-  returns them to the section; merges call `_drop_superseded_pieces`.
-  `remove_mapping(unit)` forgets a record and deletes its parts and unmade
-  atlas marks, first taking apart built objects that contain one
-  (`_delete_results_of`, so a rebuild cannot bring the part back); mapping
-  marks that were returned for editing and then all deleted
-  (`cleared_edit`) removes the mapping the same way, also from
-  `map_implant` and `ProbeBook.add_section`.
-  `TransactionHistory` (10 steps, 500 MB, compressed masks) backs
-  `DriftlessMap.undoable(label)`, which records only the outermost action
-  (wrap new mapping, part or build entry points in it), and
-  `undo_mapping_step` / `redo_mapping_step`. Undo and redo share the memory budget;
-  unrecordable mutations clear both stacks as a history barrier. Transaction
-  signatures hash actual object/source contents, so rebuilding under the same
-  name is undoable; the packer borrows state and copies it once.
-- `driftlessmap/implants.py` (GUI-free) and `implant_engine.py`: optical
-  fibers and microprisms (`implants_design.md`). `ImplantBook` holds the
-  implants (id, name, kind, validated specs, colour); `fit_fiber` /
-  `fit_prism` fit a cylinder / block to mapped outlines (Bregma-relative
-  voxels: ML right, AP anterior, DV dorsal) and return a report (fiber tip;
-  prism bottom DV and medial, lateral, centre and face ML; regions;
-  stereotaxic estimate; warnings). `ImplantEngineMixin` (mixed into
-  `DriftlessMap`) keeps `implant_outlines` for the loaded section;
-  `map_implant` resamples the polygon, maps it, records it as kind
-  `fiber`/`prism` (the record's `probe` field holds the implant id) and makes
-  the section's part at once (`"<name> - piece"`, data carries
-  `implant_id`); `build_implant` fits all parts into `merged fiber` /
-  `merged prism`. Implants and live outlines are saved in the project and in
-  undo transactions. `implant_overlay.ImplantOverlay` (created by the engine)
-  outlines each visible built fiber/prism on the atlas views where the shown
-  slice cuts its fitted model (`implants.model_section`, slices mapped with
-  `AtlasView.get_*_3d`); `show_implant_on_atlas` moves the pages to the tip.
-  V2: `v2/implant_card.py` and `v2/outline_editor.py`
-  (draw, Propose by flood fill inside the brain envelope, tip/bottom point).
-  Unfinished outlines belong to their section (`OutlineEditor.follow_section`
-  parks them in `drafts`; saved in `interface_state` with their section id).
-  Undo help: `v2/widgets.undo_help()` (native shortcut text via `keys`) is
-  the tooltip text for Mark track, Map this section, Build and Delete; only
-  ways verified by tests are named (Ctrl+Z removes the last probe point).
-  Probes are listed in the same Implants card but stay on the named-probe
-  path: selecting one shows `v2/probe_card.ProbeControls`. The implant table
-  adds a summary row per built probe (`probe_csv_row`). `implant_build_status` compares
-  the retained report specs to the current implant specs; mismatches are out of date
-  in the UI and exports until rebuilt. The implant CSV includes a `status` column.
-  `DriftlessMap.out_of_date_reason(index)` names why an object is out of date
-  (changed implant settings; the section, by name, mapped again or whose
-  registration changed) and the fix; export messages and the V2 Results
-  status use it (`out_of_date_lines`).
-  `DriftlessMap.export_all_results(folder)` (Results > Export all results)
-  writes a project copy (`save_project_called(path=, as_copy=True)` leaves
-  the current project file and references alone), every built object, probe
-  localisation CSVs, the implant table and layers into one folder.
-  Projects reopen where the user left off: the engine saves
-  `interface_state` (`project_io.clean_interface_state`; plain JSON, optional,
-  `{}` for older files) from `interface_state_provider` and hands it to
-  `on_project_loaded`; V2 fills it with `V2Window.leave_state` / `resume`
-  (step, view, `ImplantCard.leave_state`: selection, `ProbeBook.state`,
-  Mark track, an outline being drawn). Point layers are read through
-  `project_io.layer_points` / `plot_points`, so an empty layer (formerly
-  saved as `[None, None]`) saves and reopens.
-- `driftlessmap/sections.py` (GUI-free) and `section_engine.py`: multi-section
-  projects (`multi_section_design.md`, released in 2.4.0). V2 Project step **Sections** card
-  (`ProjectPanel.refresh_sections`), classic File > Sections…
-  (`sections_dialog.py`); `export_sections` writes each section's working
-  TIFF, landmark CSV and `sections.json` for Export all results.
-  `SECTION_FIELDS` / `section_fields` split the payload into document and
-  section fields (`atlas_control` is a section's only with a volume atlas).
-  `SectionBook` lists the sections in order; the open one lives in the engine
-  (`sections.active_id` follows `section_id`, `sync_sections`), the others are
-  `SectionEntry`s whose large arrays `SpillCache` keeps as content-addressed
-  copy-on-write `.npy` memmaps. `load_image` adds a section
-  (`begin_new_section` / `finish_new_section`); direct `load_single_image_file`
-  calls re-read the open one. `switch_section` installs document fields plus
-  the target's fields through `ProjectSnapshot.restore` (rollback on failure)
-  with `keep_atlas` (the volume is not re-set) and restores the section's own
-  `section_id`; a missing or changed source opens its embedded raster.
-  `remove_section(delete_results=)`. Saving writes every section
-  (`sections_for_save`, fingerprints and packing off the GUI thread); opening
-  rebuilds the book (`restore_sections`: invalid stored sections are left out
-  and named) and finds a stored section's source through its provenance, or
-  its packed portable source, when it is opened. `sections_index` (cached
-  per-entry digests) is the payload's `sections` for change detection.
-  `sections_without_image` lists mapped sections with no stored section.
-  A stored section's `summary["registration"]` is its registration
-  fingerprint when put away (`section_summary`); `stored_registrations` feeds
-  it to `MappingRecord.status` / `derivation_status`, so a section changed
-  after mapping stays out of date while another section is open. A stored
-  section without one (saved before 2.5.3, or invalid) gives UNVERIFIED ("not
-  verified"; `unverified_reason`, Results, exports), never current; sections
-  no longer in the project stay OTHER_SECTION.
-- `driftlessmap/landmarks.py`: `LandmarkModel` owns paired landmark lists,
-  topology, the cached registration and label items (the `DriftlessMap`
-  attributes of the same names delegate to it), plus `.dmaptri` validation.
-  `fit_frame` places the frame (corner and side points) from a per-axis
-  scale/offset fit of the pairs, inside both images (`FRAME_MIN_PAIRS`,
-  `FRAME_MIN_SPREAD`); `DriftlessMap.fit_frame_to_landmarks` applies it after
-  landmarks are proposed, added, moved or deleted and for Match Boundaries,
-  never on load (a saved frame is part of the registration fingerprint).
-- `driftlessmap/probe_utiles.py`, `probe_reconstruction.py`, `probe_csv.py`:
-  probe geometry, mapping, reconstruction schema, and exports. Planned shank
-  offsets are probe-frame x (across the probe) and y (face normal);
-  `get_center_lines` turns them by the site face, and the preview uses the
-  same mapping (`shank_plane_offsets`); never swap x and y for a face.
-- `document_state.DocumentState.objects` is the canonical GUI-free ObjectState.
-  It owns object columns, creation/deletion, selection, IDs and the next-ID counter.
-  ObjectControl's old attributes delegate to it; project collection and history
-  read the model. Optional obj_id/obj_count payload fields preserve identities;
-  legacy/invalid IDs keep generated identities. Arrays are borrowed in payloads.
-  Transaction signatures exclude identity bookkeeping; unchanged rebuilds restore
-  their original IDs/counter so they neither add an undo step nor dirty the model.
-  `export_workflow.export_all_results` owns export orchestration through the
-  engine's application operations; the main-window method is an adapter.
-  History pack/unpack deduplicate array identity within each call, never across
-  snapshots; budget accounting counts each retained array once.
-- `driftlessmap/object_control.py`: object pieces/merged objects, visualization,
-  and information dialogs.
-- `driftlessmap/layers_control.py`: layer metadata and UI state.
-- `driftlessmap/background.py`: `run_in_background` runs GUI-free work
-  (hashing, archive writes, reference verification, image warps, registration
-  input preparation) on a worker thread behind a modal progress dialog shown
-  after 150 ms. Never touch widgets from that work. V2 buttons go through
-  `v2/widgets.respond` (shared busy_cursor.py skips wait cursor overrides on Cocoa to avoid a Qt crash; the shell's event filter drops
-  input whose timestamp falls inside an action that held the window).
-- `driftlessmap/file_dialogs.py`: every open/save/folder dialog goes through it;
-  dialogs that would start at home (or nowhere) start in the last chosen folder
-  (`user_settings` `last_folder`, kept with `last_atlas_path`). Tests import
-  `tests/settings_isolation.py` so they never write the user's settings.
-- `driftlessmap/layer_geometry.py`: pure shift/rotate helpers shared by point
-  and raster layers.
-- `driftlessmap/utils.py`: shared image, label and geometry helpers (formerly
-  `uuuuuu.py`).
+
+### 2.11.0 launch changes
+
+- `ProjectSnapshot` retains `protected_project`. `protected_project_reason`
+  routes imported, older and portable saves to a separate .dmap. Any
+  `as_copy` save must target a different file, including hard links.
+- `save_cohort` raises OSError on archive failure. `CohortWindow` compares
+  `cohort_payload` with its saved baseline before replacing a cohort.
+  `saved_choices` resolves `ListLine.project` on reload and reopen.
+  Ambiguous project and probe pairs require an explicit selection. Saved
+  label and tick keys include the selected project as well as path and probe.
+  `_before_reload` keeps the previous cohort and cache until Reload finishes.
+- Export all results writes `driftlessmap-export.json` (BULK_MANIFEST).
+  Cohort discovery recognizes older named layouts too. Folder cache version
+  2 retains the marker. `read_exports` rejects unreadable trajectory sets
+  and records conflicting shanks as problems. Contact files remain optional.
+- `CohortWindow.use_atlas` stages session and track metadata and checks
+  atlas signatures before sharing or installing a volume.
+- `ProjectProbe.inputs` captures read-time file stats. Each cohort row can
+  record a `reconstruction_digest`. `write_report` checks included inputs,
+  creates `cohort_share.json` from an allowlist, stages on the destination
+  filesystem and publishes by directory rename. Use `ReportResult.folder`
+  for the actual path. CLI --check bypasses the folder cache.
+- `install_check.check` creates a new example directory for --check-install,
+  optionally with --classic. Check exit status and check.json together.
+
+## V2 interface
+
 - `driftlessmap/v2/`: the 2.0 interface, the default on launch since
   2.0.0a27 (`driftlessmap`, `driftlessmap-v2`, `python -m driftlessmap.v2`
   and the desktop bundle). `--classic` or `DRIFTLESSMAP_INTERFACE=classic`
@@ -697,6 +663,27 @@ universal undo for view, registration, file or display settings.
   builds selected groups only. `ProbeBook.rename` updates retained `pieces_names`
   and `MappingLedger.rename_probe` rekeys owners without changing unit IDs or
   revisions. Do not rename only the visible rows.
+
+## Shared helpers
+
+- `driftlessmap/layers_control.py`: layer metadata and UI state.
+- `driftlessmap/background.py`: `run_in_background` runs GUI-free work
+  (hashing, archive writes, reference verification, image warps, registration
+  input preparation) on a worker thread behind a modal progress dialog shown
+  after 150 ms. Never touch widgets from that work. V2 buttons go through
+  `v2/widgets.respond` (shared busy_cursor.py skips wait cursor overrides on Cocoa to avoid a Qt crash; the shell's event filter drops
+  input whose timestamp falls inside an action that held the window).
+- `driftlessmap/file_dialogs.py`: every open/save/folder dialog goes through it;
+  dialogs that would start at home (or nowhere) start in the last chosen folder
+  (`user_settings` `last_folder`, kept with `last_atlas_path`). Tests import
+  `tests/settings_isolation.py` so they never write the user's settings.
+- `driftlessmap/layer_geometry.py`: pure shift/rotate helpers shared by point
+  and raster layers.
+- `driftlessmap/utils.py`: shared image, label and geometry helpers (formerly
+  `uuuuuu.py`).
+
+## Packaging, CI and documents
+
 - `driftlessmap/main_window.ui`: Qt menu/action definitions.
 - `driftlessmap/icons/app/`: canonical PNG plus native Windows ICO and macOS
   ICNS application artwork.
@@ -799,49 +786,8 @@ universal undo for view, registration, file or display settings.
 - `.dmapprobe` saves and restores geometry, face, multi-probe offsets/faces,
   validity flags, and merge-sites choice.
 
-## Change rules
+## Testing notes
 
-1. Preserve backward loading of valid DriftlessMap v1 archives and supported
-   HERBS files unless a task explicitly requires a breaking migration.
-2. New persisted scientific state needs validation, a default for old files,
-   round-trip tests, and documentation.
-3. Never identify an atlas or source by basename/path alone. Use provenance
-   content identity and coordinate-frame metadata.
-4. Do not embed the processed volume atlas in normal or portable projects.
-5. Do not require separately exported layers/objects to restore a project.
-6. Keep large file handling streaming and ZIP64-compatible.
-7. Update `MANUAL.md` for user-visible behavior and `WhatsNew.md`/`UpdateLog.md`
-   for release behavior. Keep version references synchronized across
-   `driftlessmap/version.py`, `CITATION.cff`, tests, and docs.
-8. Update both `AGENTS.md` and `CLAUDE.md` in the same commit. They should be
-   byte-for-byte identical so guidance cannot drift.
-9. Preserve unrelated user changes in a dirty worktree.
-10. Desktop builds are native: use the PowerShell builder on Windows and the
-    shell builder on macOS. Keep the canonical version, PyInstaller bundle
-    metadata, release filenames, GUI display, and installation docs in sync.
-
-## Testing and validation
-
-Fast targeted tests:
-
-```bash
-python -m unittest tests.test_persistence tests.test_provenance \
-  tests.test_image_reader tests.test_probe_mapping
-```
-
-Use a dedicated environment with the declared dependencies (the historical
-`/Users/ali/miniconda/envs/HERBS` path may not exist):
-
-```bash
-python -m venv .venv
-.venv/bin/python -m pip install -e ".[test]"
-QT_API=pyqt6 QT_QPA_PLATFORM=offscreen .venv/bin/python tests/run_test_suite.py unittest
-```
-
-On Windows use `.venv\Scripts\python` and set the environment variables in
-PowerShell. Do not run against an unrelated HERBS environment with pyqtgraph 0.12
-or missing SimpleITK; the application requires the versions in `pyproject.toml`.
-`tests/compare_migration.py BEFORE AFTER --tolerance-um VALUE` checks comparable probe CSV exports.
 `tests/benchmark_project_state.py` measures exact digest cost; remaining platform,
 migration, usability and performance gates are tracked in `release_validation.md`.
 Offscreen OpenGL warnings are
@@ -852,21 +798,3 @@ Qt's offscreen plugin is not stable for `QOpenGLWidget` teardown across the
 Linux version matrix. CI invokes `tests/run_test_suite.py`, which preserves the
 real unittest/pytest result and skips only the unstable interpreter-shutdown
 destructor path after the suite has finished.
-
-Before handoff:
-
-```bash
-python -m py_compile driftlessmap/*.py
-python - <<'PY'
-from PyQt6.uic import loadUiType
-loadUiType('driftlessmap/main_window.ui')
-print('UI valid')
-PY
-cmp AGENTS.md CLAUDE.md
-git diff --check
-```
-
-Persistence changes should cover at least: safe round trip, legacy read,
-wrong-kind rejection, duplicate-array storage, streamed attachment extraction,
-relative relocation, checksum mismatch, embedded-raster fallback, portable
-source restoration, and complete probe-planning round trip.

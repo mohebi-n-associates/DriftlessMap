@@ -17,7 +17,7 @@ Priority levels:
 - **P2: Warnings.** Robustness, provenance gaps, performance, and edge cases.
 - **P3: Maintenance.** Code health, CI, packaging, and repository hygiene.
 
-Every fix should come with a regression test (CLAUDE.md rule 2). Items marked
+Every fix should come with a regression test (AGENTS.md rule 2). Items marked
 ✔ were reproduced or checked directly against the code during review.
 
 ## Status (released as 1.5.0)
