@@ -1,8 +1,9 @@
 # Contributing to DriftlessMap
 
 Thank you for helping improve DriftlessMap. This guide covers what you need to
-change the code safely. Read `AGENTS.md` (identical to `CLAUDE.md`) for the
-architecture map and the persistence contract before larger changes.
+change the code safely. Read `AGENTS.md` for the code map and
+the rules, and the matching section of `AGENTS_REFERENCE.md` (architecture and
+the persistence contract), before larger changes.
 
 ## Set up
 
@@ -48,12 +49,13 @@ warnings are expected.
   widgets from that work.
 - **Do not commit large binaries** (videos, PDFs, sample datasets). Attach
   them to a GitHub release and link to them instead.
-- **Keep `AGENTS.md` and `CLAUDE.md` identical.** CI compares them.
+- **Keep the agent guides current.** Update `AGENTS.md` and the matching section
+  of `AGENTS_REFERENCE.md` when architecture, behaviour or commands change.
 
 ## Releases
 
 Every release updates the version in `driftlessmap/version.py`,
-`CITATION.cff`, `tests/test_version.py`, `README.md`, `MANUAL.md`, `AGENTS.md`
-and `CLAUDE.md`. It also adds an entry at the top of `WhatsNew.md` and
+`CITATION.cff`, `tests/test_version.py`, `README.md` and `MANUAL.md`.
+It also adds an entry at the top of `WhatsNew.md` and
 `UpdateLog.md`. Publishing a GitHub release runs the test suite, then builds
 the PyPI distributions and the Windows and macOS desktop bundles.

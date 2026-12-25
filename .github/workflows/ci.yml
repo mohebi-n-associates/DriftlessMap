@@ -69,5 +69,3 @@ jobs:
       - run: ruff check .
       - name: Type-check the scientific core
         run: mypy
-      - name: Agent guides are identical
-        run: cmp AGENTS.md CLAUDE.md

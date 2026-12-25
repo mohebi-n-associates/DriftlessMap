@@ -159,7 +159,6 @@ QT_API=pyqt6 QT_QPA_PLATFORM=offscreen .venv/bin/python tests/run_test_suite.py 
 .venv/bin/python -m ruff check .
 .venv/bin/python -m mypy
 .venv/bin/python -m compileall -q driftlessmap tests
-cmp AGENTS.md CLAUDE.md
 git diff --check
 ```
 

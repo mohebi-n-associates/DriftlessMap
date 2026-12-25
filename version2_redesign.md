@@ -1100,7 +1100,7 @@ not count as an incomplete redesign when the resulting workflow is coherent.
 
 Documentation follows implemented behavior on the branch: update `MANUAL.md`,
 tutorials, `WhatsNew.md` and `UpdateLog.md` for the intended V2 release. Update
-`AGENTS.md` and `CLAUDE.md` together, byte-for-byte identically, when actual
+`AGENTS.md` and the matching section of `AGENTS_REFERENCE.md` when actual
 architecture or workflows change. This proposal alone does not change the current
 release, create a branch, or alter the user manual.
 
